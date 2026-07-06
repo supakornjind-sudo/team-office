@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMA ออฟฟิศตารางงานทีม</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
+  body { background:#eef2f7; min-height:100vh; }
+  header { background:#1e3a5f; color:#fff; padding:12px 20px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:50; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  header h1 { font-size:17px; margin-right:6px; }
+  .nav-btn { background:rgba(255,255,255,.12); color:#fff; border:none; padding:8px 15px; border-radius:20px; cursor:pointer; font-size:13px; transition:.2s; }
+  .nav-btn:hover { background:rgba(255,255,255,.28); }
+  .nav-btn.active { background:#4caf7d; }
+  .view { display:none; padding:20px; max-width:1320px; margin:0 auto; }
+  .view.active { display:block; }
+
+  /* ===== OFFICE ===== */
+  .office { position:relative; height:460px; border-radius:16px; overflow:hidden; box-shadow:0 6px 24px rgba(0,0,0,.15);
+    background:linear-gradient(#cfe3f5 0%, #cfe3f5 55%, #b98d5f 55%, #a87c50 100%); }
+  .office .wallline { position:absolute; top:55%; left:0; right:0; height:6px; background:#8a6238; }
+  .window { position:absolute; top:40px; width:130px; height:100px; background:linear-gradient(#9fd8ff,#d9f1ff); border:8px solid #fff; border-radius:6px; }
+  .window::before { content:''; position:absolute; left:50%; top:0; bottom:0; width:5px; background:#fff; transform:translateX(-50%); }
+  .window::after { content:'☁️'; position:absolute; left:8px; top:14px; font-size:22px; }
+  .clock { position:absolute; top:36px; left:50%; transform:translateX(-50%); font-size:40px; }
+  .banner { position:absolute; top:96px; left:50%; transform:translateX(-50%); background:#fff; padding:5px 18px; border-radius:16px; font-size:13px; font-weight:bold; color:#1e3a5f; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+  .desk { position:absolute; width:110px; z-index:2; text-align:center; }
+  .desk .monitor { width:44px; height:30px; background:#2b3947; border-radius:4px; margin:0 auto; position:relative; }
+  .desk .monitor::after { content:''; position:absolute; inset:4px; background:linear-gradient(135deg,#5fd0f2,#3f7fd9); border-radius:2px; }
+  .desk .table { width:100%; height:12px; background:#7a4f28; border-radius:3px; margin-top:2px; box-shadow:0 3px 0 #5e3c1d; }
+  .plant { position:absolute; font-size:40px; z-index:2; }
+  .char { position:absolute; width:56px; cursor:pointer; z-index:5; transition:left linear; text-align:center; }
+  .char .nametag { background:rgba(30,58,95,.85); color:#fff; font-size:11px; padding:2px 8px; border-radius:10px; display:inline-block; margin-bottom:2px; white-space:nowrap; }
+  .char .bubble { position:absolute; top:-26px; left:50%; transform:translateX(-50%); background:#fff; border-radius:10px; padding:2px 8px; font-size:11px; box-shadow:0 2px 5px rgba(0,0,0,.2); opacity:0; transition:.3s; white-space:nowrap; }
+  .char.talk .bubble { opacity:1; }
+  .body-wrap { position:relative; height:66px; }
+  .char .head { width:26px; height:26px; border-radius:50%; background:#f7cfa8; margin:0 auto; position:relative; z-index:2; }
+  .char .hair { position:absolute; top:-3px; left:-2px; right:-2px; height:14px; border-radius:14px 14px 4px 4px; }
+  .char .face { position:absolute; top:12px; left:0; right:0; font-size:8px; letter-spacing:3px; text-align:center; }
+  .char .torso { width:30px; height:24px; border-radius:8px 8px 4px 4px; margin:-2px auto 0; position:relative; z-index:1; }
+  .char .legs { display:flex; justify-content:center; gap:4px; height:16px; }
+  .char .leg { width:7px; height:15px; background:#33475e; border-radius:0 0 3px 3px; transform-origin:top center; }
+  .char.walking .leg:nth-child(1){ animation:step .5s infinite alternate; }
+  .char.walking .leg:nth-child(2){ animation:step .5s infinite alternate-reverse; }
+  .char.walking .body-wrap { animation:bob .5s infinite alternate; }
+  @keyframes step { from{transform:rotate(20deg)} to{transform:rotate(-20deg)} }
+  @keyframes bob { from{transform:translateY(0)} to{transform:translateY(-3px)} }
+  .char:hover .nametag { background:#4caf7d; }
+  .char .badge { position:absolute; top:14px; right:2px; background:#e74c3c; color:#fff; font-size:10px; border-radius:50%; min-width:17px; height:17px; line-height:17px; z-index:6; }
+  .flip .body-wrap { transform:scaleX(-1); }
+  .office-hint { text-align:center; color:#5a6b80; margin-top:12px; font-size:14px; }
+
+  /* ===== CARDS / TABLES ===== */
+  .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 2px 10px rgba(0,0,0,.07); margin-bottom:16px; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+  .stat { flex:1; min-width:120px; background:#fff; border-radius:12px; padding:13px; text-align:center; box-shadow:0 2px 10px rgba(0,0,0,.07); }
+  .stat .num { font-size:24px; font-weight:bold; color:#1e3a5f; }
+  .stat .lbl { font-size:12px; color:#7a8aa0; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { background:#1e3a5f; color:#fff; padding:7px 6px; text-align:center; font-weight:600; white-space:nowrap; }
+  td { padding:6px 6px; border-bottom:1px solid #e6ecf3; text-align:center; vertical-align:middle; }
+  tr:hover td { background:#f2f7fc; }
+  .topic-cell { text-align:left; max-width:270px; }
+  .note-sub { display:block; font-size:11px; color:#8fa1b5; }
+  .tag { padding:2px 9px; border-radius:12px; font-size:11px; font-weight:600; display:inline-block; }
+  .kpi-pass { background:#d9f3e3; color:#1c7c47; }
+  .kpi-fail { background:#fde0e0; color:#c0392b; }
+  .kpi-wait { background:#fdf3d7; color:#a07b12; }
+  .st-done { background:#d9f3e3; color:#1c7c47; }
+  .st-doing { background:#e3edf9; color:#2c5d9e; }
+  .st-wait { background:#fdf3d7; color:#a07b12; }
+  .st-no { background:#eceff3; color:#5a6b80; }
+  .type-tag { background:#e3edf9; color:#2c5d9e; }
+  .urgent { background:#fde0e0; color:#c0392b; }
+  .normal { background:#eceff3; color:#5a6b80; }
+  .del-btn, .edit-btn { border:none; background:none; cursor:pointer; font-size:14px; padding:2px 3px; }
+  .link-a { color:#2c5d9e; }
+  .person-head { display:flex; align-items:center; gap:14px; margin-bottom:14px; flex-wrap:wrap; }
+  .avatar { width:52px; height:52px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:23px; color:#fff; font-weight:bold; }
+  .person-head h2 { color:#1e3a5f; font-size:20px; }
+  .btn { background:#4caf7d; color:#fff; border:none; padding:9px 16px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:600; }
+  .btn:hover { filter:brightness(1.08); }
+  .btn.gray { background:#8395ab; }
+  .btn.small { padding:6px 12px; font-size:12px; }
+  .toolbar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:12px; }
+  select, input[type=text], input[type=date], input[type=month], input[type=number], input[type=url] {
+    padding:7px 9px; border:1px solid #cdd8e4; border-radius:8px; font-size:13px; background:#fff; }
+
+  /* ===== SECTION HEADS ===== */
+  .sec-block { margin-bottom:26px; }
+  .sec-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 16px; border-radius:12px; color:#fff; margin-bottom:12px; box-shadow:0 2px 10px rgba(0,0,0,.1); }
+  .sec-head h3 { font-size:15px; }
+  .sec-head .sec-sub { font-size:12px; opacity:.85; }
+  .sec-past { background:linear-gradient(90deg,#1e3a5f,#2c5d9e); }
+  .sec-plan { background:linear-gradient(90deg,#1c7c47,#4caf7d); }
+  .sec-prod { background:linear-gradient(90deg,#7a4f28,#a06a35); }
+  .sec-head .btn.small { margin-left:auto; background:rgba(255,255,255,.22); }
+  .sec-head .btn.small:hover { background:rgba(255,255,255,.35); }
+
+  .group-card { background:#fff; border-radius:12px; box-shadow:0 2px 10px rgba(0,0,0,.07); margin-bottom:14px; overflow:hidden; }
+  .group-head { background:#e8f0f9; padding:10px 15px; display:flex; align-items:center; gap:10px; cursor:pointer; flex-wrap:wrap; }
+  .group-head h4 { color:#1e3a5f; font-size:14px; }
+  .group-head .gh-count { font-size:12px; color:#5a6b80; }
+  .group-head .arrow { margin-left:auto; color:#5a6b80; transition:.2s; }
+  .group-card.closed .arrow { transform:rotate(-90deg); }
+  .group-card.closed .group-body { display:none; }
+  .group-body { padding:0 12px 12px; overflow-x:auto; }
+
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:2px solid #cdd8e4; background:#fff; color:#5a6b80; padding:6px 15px; border-radius:20px; cursor:pointer; font-size:13px; font-weight:600; transition:.15s; }
+  .chip:hover { border-color:#4caf7d; }
+  .chip.on { background:#1e3a5f; border-color:#1e3a5f; color:#fff; }
+  .chip.b-Chery.on { background:#c0392b; border-color:#c0392b; }
+  .chip.b-MITSU.on { background:#d4380d; border-color:#d4380d; }
+  .chip.b-Ford.on  { background:#2c5d9e; border-color:#2c5d9e; }
+  .chip.b-OJ.on    { background:#e67e22; border-color:#e67e22; }
+  .mode-tog { display:flex; border:1px solid #cdd8e4; border-radius:8px; overflow:hidden; }
+  .mode-tog button { border:none; background:#fff; padding:7px 13px; cursor:pointer; font-size:13px; color:#5a6b80; }
+  .mode-tog button.on { background:#4caf7d; color:#fff; font-weight:600; }
+
+  /* ===== IMAGES ===== */
+  .paste-zone { border:2px dashed #b7c6d6; border-radius:10px; padding:14px; text-align:center; color:#7a8aa0; font-size:13px; cursor:pointer; background:#f7fafc; }
+  .paste-zone:hover, .paste-zone.drag { background:#e3f2ea; border-color:#4caf7d; color:#1c7c47; }
+  .thumbs { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .thumb { position:relative; width:70px; height:70px; border-radius:8px; overflow:hidden; border:1px solid #dde6ef; }
+  .thumb img { width:100%; height:100%; object-fit:cover; }
+  .thumb .rm { position:absolute; top:2px; right:2px; background:rgba(0,0,0,.55); color:#fff; border:none; border-radius:50%; width:18px; height:18px; font-size:10px; cursor:pointer; line-height:1; }
+  .mini-thumb { width:34px; height:34px; object-fit:cover; border-radius:6px; border:1px solid #dde6ef; cursor:zoom-in; vertical-align:middle; margin:1px; }
+  .more-imgs { font-size:11px; color:#7a8aa0; }
+  .send-btn { border:none; background:#fff3d6; color:#a07b12; border-radius:12px; padding:3px 8px; cursor:pointer; font-size:11px; font-weight:600; white-space:nowrap; }
+  .send-btn:hover { background:#ffe9b3; }
+  .lightbox { display:none; position:fixed; inset:0; background:rgba(10,15,25,.88); z-index:200; align-items:center; justify-content:center; cursor:zoom-out; }
+  .lightbox.open { display:flex; }
+  .lightbox img { max-width:92vw; max-height:92vh; border-radius:8px; }
+
+  /* ===== MODAL ===== */
+  .modal-bg { display:none; position:fixed; inset:0; background:rgba(20,30,45,.55); z-index:100; align-items:center; justify-content:center; padding:16px; }
+  .modal-bg.open { display:flex; }
+  .modal { background:#fff; border-radius:14px; padding:20px; width:100%; max-width:540px; max-height:92vh; overflow:auto; }
+  .modal h3 { color:#1e3a5f; margin-bottom:13px; }
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .form-grid .full { grid-column:1/-1; }
+  .form-grid label { font-size:12px; color:#5a6b80; display:block; margin-bottom:3px; }
+  .form-grid input, .form-grid select { width:100%; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:14px; }
+  @media (max-width:700px){ .office{height:400px} .form-grid{grid-template-columns:1fr} th,td{font-size:11px;padding:5px 3px} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏢 RMA ตารางงานทีม</h1>
+  <button class="nav-btn active" data-view="office" onclick="showView('office')">🚶 ออฟฟิศ</button>
+  <button class="nav-btn" data-view="review" onclick="showView('review')">🔍 ตรวจงานตามแบรนด์</button>
+  <button class="nav-btn" data-view="projects" onclick="showView('projects')">🏗️ โปรเจกต์รวมทีม</button>
+  <select id="personJump" onchange="if(this.value)openPerson(this.value)" style="border-radius:20px;">
+    <option value="">📋 ตารางงานรายคน...</option>
+  </select>
+  <button class="nav-btn" onclick="addMember()" style="margin-left:auto;">➕ เพิ่มสมาชิก</button>
+</header>
+
+<!-- OFFICE -->
+<div class="view active" id="view-office">
+  <div class="office" id="officeScene">
+    <div class="wallline"></div><div class="clock">🕐</div>
+    <div class="banner">เช็คลิสการทำงาน ✨</div>
+    <div class="window" style="left:6%;"></div><div class="window" style="right:6%;"></div>
+    <div class="plant" style="left:2%; top:46%;">🪴</div><div class="plant" style="right:2%; top:46%;">🌵</div>
+    <div class="desk" style="left:14%; top:44%;"><div class="monitor"></div><div class="table"></div></div>
+    <div class="desk" style="left:44%; top:44%;"><div class="monitor"></div><div class="table"></div></div>
+    <div class="desk" style="left:74%; top:44%;"><div class="monitor"></div><div class="table"></div></div>
+  </div>
+  <p class="office-hint">💡 คลิกตัวการ์ตูนเพื่อเปิดตารางงานของแต่ละคน — ตัวเลขแดงคืองานค้าง</p>
+</div>
+
+<!-- REVIEW -->
+<div class="view" id="view-review">
+  <div class="card">
+    <div class="toolbar">
+      <strong style="color:#1e3a5f;">🔍 ตรวจงานตามแบรนด์ <span style="font-weight:normal;color:#7a8aa0;font-size:12px;">(ผลงานที่ลงแล้วของทุกคน)</span></strong>
+      <div class="mode-tog" id="reviewMode"></div>
+      <select id="rPerson" onchange="renderReview()"><option value="">ทุกคน</option></select>
+      <select id="rKpi" onchange="renderReview()">
+        <option value="">KPI ทั้งหมด</option><option value="ผ่าน">ผ่าน</option>
+        <option value="ไม่ผ่าน">ไม่ผ่าน</option><option value="รอผล">รอผล/ยังไม่กรอก</option>
+      </select>
+    </div>
+    <div class="chips" id="reviewChips"></div>
+  </div>
+  <div class="stats" id="reviewStats"></div>
+  <div id="reviewGroups"></div>
+</div>
+
+<!-- PROJECTS -->
+<div class="view" id="view-projects">
+  <div class="card">
+    <div class="toolbar">
+      <strong style="color:#1e3a5f;">🏗️ โปรเจกต์รวมทีม / เช็คลิสต์</strong>
+      <button class="btn small" style="margin-left:auto;" onclick="addProjGroup()">➕ เพิ่มหมวด/อีเวนต์</button>
+    </div>
+    <div class="chips" id="projChips"></div>
+  </div>
+  <div id="projGroups"></div>
+</div>
+
+<!-- PERSON -->
+<div class="view" id="view-person">
+  <div class="person-head">
+    <div class="avatar" id="pAvatar"></div>
+    <div><h2 id="pName"></h2><span style="color:#7a8aa0;font-size:13px;" id="pSub"></span></div>
+    <button class="btn gray small" style="margin-left:auto;" onclick="removeMember(currentPerson)">🗑️ ลบสมาชิก</button>
+  </div>
+  <div class="card"><div class="chips" id="personChips"></div></div>
+  <div class="stats" id="pStats"></div>
+  <div id="personSections"></div>
+</div>
+
+<!-- CONTENT TASK MODAL -->
+<div class="modal-bg" id="cModal"><div class="modal">
+  <h3 id="cTitle">➕ เพิ่มงาน</h3>
+  <div class="form-grid">
+    <div><label>Section</label>
+      <select id="cSection" onchange="cSecFields()">
+        <option value="past">1. ผลงานที่ลงไปแล้ว (รายสัปดาห์)</option>
+        <option value="plan">2. แผนงานประจำเดือน</option>
+      </select></div>
+    <div><label>ผู้รับผิดชอบ</label><select id="cMember"></select></div>
+    <div class="f-past"><label>วันที่โพส</label><input type="date" id="cDate"></div>
+    <div class="f-plan" style="display:none;"><label>ประจำเดือน</label><input type="month" id="cMonth"></div>
+    <div class="f-plan" style="display:none;"><label>ลำดับแผน</label><input type="number" id="cOrder" min="0"></div>
+    <div class="f-plan" style="display:none;"><label>สถานะขั้นตอน</label>
+      <select id="cPlanSt"><option>ยังไม่เริ่ม</option><option>กำลังออกแบบ</option><option>อยู่ในขั้นตอนทำ</option><option>รออนุมัติ</option><option>รอสรุปแบบ</option><option>เสร็จสิ้น</option></select></div>
+    <div class="f-plan" style="display:none;"><label>กำหนดออนแอร์</label><input type="text" id="cDue" placeholder="เช่น 14/7/2026 หรือ ไม่มีกำหนด"></div>
+    <div><label>ประเภทเนื้อหา</label>
+      <select id="cType"><option>Ads.ภาพเดี่ยว</option><option>Ads.ภาพอัลบั้ม</option><option>Shortสั้น</option><option>Video</option><option>Liveสด</option><option>LineOA</option><option>ยิง Ads FB</option><option>ออกแบบป้าย</option><option>อื่นๆ</option></select></div>
+    <div><label>ฝ่าย</label><select id="cDept"><option>ฝ่ายขาย</option><option>ฝ่ายบริการ</option><option>ฝ่ายขาย/บริการ</option><option>อื่นๆ</option></select></div>
+    <div class="full"><label>หัวข้อคอนเทนต์ / รายละเอียด</label><input type="text" id="cTopic"></div>
+    <div><label>แบรนด์</label><select id="cBrand"><option>Chery</option><option>MITSU</option><option>Ford</option><option>OJ</option><option>ALL (3 แบรนด์)</option><option>อื่นๆ</option></select></div>
+    <div><label>จำนวนเพจ</label><input type="text" id="cPages"></div>
+    <div class="f-past"><label>ยอด Like+Share</label><input type="text" id="cLikes"></div>
+    <div class="f-past"><label>ผล KPI (≥10)</label><select id="cKpi"><option>รอผล</option><option>ผ่าน</option><option>ไม่ผ่าน</option></select></div>
+    <div class="full f-past"><label>ลิงก์โพสต์</label><input type="url" id="cLink"></div>
+    <div class="full"><label>หมายเหตุ</label><input type="text" id="cNote"></div>
+    <div class="full"><label>รูปงาน / หลักฐาน</label>
+      <div class="paste-zone" data-zone="c">📸 แปะรูป (Ctrl+V) หรือคลิกเลือกรูป</div>
+      <input type="file" data-file="c" accept="image/*" multiple hidden>
+      <div class="thumbs" id="cThumbs"></div></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn gray" onclick="closeM('cModal')">ยกเลิก</button>
+    <button class="btn" onclick="saveC()">💾 บันทึก</button>
+  </div>
+</div></div>
+
+<!-- PRODUCTION TASK MODAL -->
+<div class="modal-bg" id="pModal"><div class="modal">
+  <h3 id="pTitle">➕ เพิ่มงานผลิต/ซ่อมบำรุง</h3>
+  <div class="form-grid">
+    <div><label>ผู้รับผิดชอบ</label><select id="pMember"></select></div>
+    <div><label>วันที่รับงาน (จากสาขา)</label><input type="date" id="pRecv"></div>
+    <div><label>ความด่วน</label><select id="pUrg"><option>ปกติ</option><option>ด่วน</option><option>ด่วนที่สุด</option></select></div>
+    <div><label>จากสาขา/โชว์รูม</label><input type="text" id="pBranch"></div>
+    <div class="full"><label>รายการงาน / ปัญหา</label><input type="text" id="pDetail"></div>
+    <div class="full"><label>ผู้ส่งงานต่อ (ดีไซเนอร์/ร้าน)</label><input type="text" id="pFwd"></div>
+    <div><label>วันที่ส่งแบบ/ส่งซ่อม</label><input type="text" id="pSend" placeholder="เช่น 30/6/2026"></div>
+    <div><label>วันที่เสร็จ/รับของกลับ</label><input type="text" id="pDone" placeholder="เช่น 3/7/2026"></div>
+    <div class="full"><label>สถานะขั้นตอน</label><input type="text" id="pSt" list="pStList" placeholder="เช่น รอดีไซเนอร์ส่งแบบ">
+      <datalist id="pStList"><option>รอดีไซเนอร์ส่งแบบ</option><option>ส่งร้านป้าย/ส่งซ่อมแล้ว</option><option>รับงานผลิตเรียบร้อย</option><option>ติดตั้งเรียบร้อย</option><option>เสร็จสิ้น</option></datalist></div>
+    <div class="full"><label>หมายเหตุ / อัปเดตงาน</label><input type="text" id="pNote"></div>
+    <div class="full"><label>รูปงาน / หลักฐาน</label>
+      <div class="paste-zone" data-zone="p">📸 แปะรูป (Ctrl+V) หรือคลิกเลือกรูป</div>
+      <input type="file" data-file="p" accept="image/*" multiple hidden>
+      <div class="thumbs" id="pThumbs"></div></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn gray" onclick="closeM('pModal')">ยกเลิก</button>
+    <button class="btn" onclick="saveP()">💾 บันทึก</button>
+  </div>
+</div></div>
+
+<!-- PROJECT ITEM MODAL -->
+<div class="modal-bg" id="jModal"><div class="modal">
+  <h3 id="jTitle">➕ เพิ่มรายการเช็คลิสต์</h3>
+  <div class="form-grid">
+    <div class="full"><label>สถานะงาน</label><input type="text" id="jSt" list="jStList" placeholder="เช่น กำลังทำ">
+      <datalist id="jStList"><option>ยังไม่ได้ทำ</option><option>กำลังทำ</option><option>กำลังออกแบบ</option><option>ออกแบบแล้ว</option><option>รออนุมัติ</option><option>กำลังผลิต</option><option>ส่งผลิตแล้ว</option><option>รอติดตั้ง</option><option>ติดตั้งเรียบร้อย</option><option>เสร็จสิ้น</option></datalist></div>
+    <div class="full"><label>ขั้นตอน / รายละเอียดงาน</label><input type="text" id="jDetail"></div>
+    <div><label>จำนวน</label><input type="text" id="jQty"></div>
+    <div><label>พื้นที่ / สาขา / จุดติดตั้ง</label><input type="text" id="jArea"></div>
+    <div><label>Brand</label><input type="text" id="jBrand" placeholder="เช่น Chery, 3 brand"></div>
+    <div><label>ผู้รับผิดชอบ</label><input type="text" id="jOwner"></div>
+    <div><label>กำหนดเสร็จ/โพส</label><input type="text" id="jDue" placeholder="เช่น 10/7/2026"></div>
+    <div><label>ขนาด (ถ้ามี)</label><input type="text" id="jSize"></div>
+    <div class="full"><label>หมายเหตุ / ลิงก์งาน</label><input type="text" id="jNote"></div>
+    <div class="full"><label>รูปงาน / หลักฐาน</label>
+      <div class="paste-zone" data-zone="j">📸 แปะรูป (Ctrl+V) หรือคลิกเลือกรูป</div>
+      <input type="file" data-file="j" accept="image/*" multiple hidden>
+      <div class="thumbs" id="jThumbs"></div></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn gray" onclick="closeM('jModal')">ยกเลิก</button>
+    <button class="btn" onclick="saveJ()">💾 บันทึก</button>
+  </div>
+</div></div>
+
+<!-- SEND MODAL -->
+<div class="modal-bg" id="sModal"><div class="modal">
+  <h3>📤 ส่งงาน / แปะหลักฐาน</h3>
+  <div id="sTopic" style="color:#5a6b80;font-size:13px;margin-bottom:12px;"></div>
+  <div class="paste-zone" data-zone="s">📸 แปะรูปงาน (Ctrl+V) หรือคลิกเลือกรูป</div>
+  <input type="file" data-file="s" accept="image/*" multiple hidden>
+  <div class="thumbs" id="sThumbs"></div>
+  <label style="font-size:12px;color:#5a6b80;display:block;margin-top:12px;margin-bottom:3px;">ลิงก์โพสต์/ลิงก์งาน</label>
+  <input type="url" id="sLink" style="width:100%;">
+  <div class="modal-actions">
+    <button class="btn gray" onclick="closeM('sModal')">ยกเลิก</button>
+    <button class="btn" onclick="saveS()">📤 ส่งงาน</button>
+  </div>
+</div></div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')"><img id="lightboxImg"></div>
+
+<script>
+/* ================= CONST ================= */
+const COLORS = ['#e63e6d','#3f7fd9','#4caf7d','#e67e22','#9b59b6','#16a2b8','#c0392b','#5e7d2a','#d4a017','#7f8c8d'];
+const HAIRS  = ['#3b2a1d','#111','#5a3b22','#222','#6d4c2f','#3b2a1d','#111','#5a3b22','#6d4c2f'];
+const BRANDS = ['Chery','MITSU','Ford','OJ'];
+const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+
+/* ================= SEED DATA (จากไฟล์ เช็คลิส การทำงาน.xlsx) ================= */
+let _n = 0; const sid = () => 's' + (++_n);
+const P = (m,date,type,topic,dept,brand,pages,likes,kpi,link,note) =>
+  ({id:sid(), memberId:m, section:'past', date, type, topic, dept, brand, pages:pages||'', likes:likes||'', kpi:kpi||'', link:link||'', note:note||'', images:[]});
+const L = (m,month,ord,st,type,topic,brand,pages,dept,due,note) =>
+  ({id:sid(), memberId:m, section:'plan', month, planOrder:ord, planStatus:st, type, topic, brand, pages:pages||'', dept:dept||'', due:due||'', link:'', likes:'', kpi:'', note:note||'', images:[]});
+const R = (m,recv,urg,branch,detail,fwd,send,done,status,note) =>
+  ({id:sid(), memberId:m, recv, urg, branch, detail, fwd:fwd||'', send:send||'', done:done||'', status, note:note||'', images:[]});
+const I = (status,detail,qty,area,brand,owner,due,note,size) =>
+  ({id:sid(), status, detail, qty:qty||'', area:area||'', brand:brand||'', owner:owner||'', due:due||'', note:note||'', size:size||'', link:'', images:[]});
+
+const SEED = {
+  members: [
+    {id:'m1', name:'เนม',   dept:'Chery&OJ', role:'content'},
+    {id:'m2', name:'ใต้',   dept:'MITSU / Ford', role:'content'},
+    {id:'m3', name:'นิว',   dept:'ตัด+ถ่าย ทุกแบรนด์', role:'content'},
+    {id:'m4', name:'นัท',   dept:'Chery&OJ', role:'content'},
+    {id:'m5', name:'เตย',   dept:'MITSU', role:'content'},
+    {id:'m6', name:'เดย',   dept:'', role:'content'},
+    {id:'m7', name:'ปาร์ค', dept:'งานผลิต/ซ่อมบำรุง', role:'prod'},
+    {id:'m8', name:'วิน',   dept:'งานผลิต/ซ่อมบำรุง', role:'prod'},
+    {id:'m9', name:'พี่บอล', dept:'งานผลิต/ซ่อมบำรุง', role:'prod'}
+  ],
+  tasks: [
+    /* ---------- เนม : ผลงาน ---------- */
+    P('m1','2026-07-03','Shortสั้น','ตัดและถ่าย คลิปตลก','ฝ่ายบริการ','Chery','1','34,31','ผ่าน','https://www.facebook.com/share/r/1E29uYdeeo/'),
+    P('m1','2026-06-30','Ads.ภาพเดี่ยว','AD Service เคลมตัวถังและสี','ฝ่ายบริการ','Chery','1','11,18','ผ่าน','https://www.facebook.com/share/p/1CT4Lv8Jy1/'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','AD กระแส','ฝ่ายขาย','Chery','1','13,18','ผ่าน','https://www.facebook.com/share/p/18yK4LPSP7/'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','AD กระแส','ฝ่ายขาย','Ford','1','13,13','ผ่าน','https://www.facebook.com/share/p/1DG39AjDPN/'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','AD กระแส','ฝ่ายขาย','MITSU','1','6,10','ผ่าน','https://www.facebook.com/share/p/1CABeB46GY/'),
+    P('m1','2026-06-30','Liveสด','Live Chery Q , Chery V23','ฝ่ายขาย','Chery','1','21,10','ผ่าน','https://www.facebook.com/share/v/14k452ngAt8/'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','AD Service ลงทะเบียนเปลี่ยนกระจกมองข้างใหม่','ฝ่ายบริการ','Chery','1','23,40','ผ่าน','https://www.facebook.com/share/p/1D6mxbSVjj/'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','ออกแบบ BD','ฝ่ายขาย','Ford','','','','','ทำภาพ BD'),
+    P('m1','2026-06-29','Ads.ภาพเดี่ยว','ออกแบบ BD','ฝ่ายขาย','MITSU','','','','','ทำภาพ BD'),
+    P('m1','2026-07-01','Ads.ภาพเดี่ยว','ป้ายเปิดให้บริการแล้ว','ฝ่ายขาย','OJ','','','','','ออกแบบ BD พี่ปาคติดตั้ง'),
+    P('m1','2026-07-01','LineOA','ริชเมนู LineOA','ฝ่ายขาย/บริการ','Chery'),
+    P('m1','2026-07-01','LineOA','ริชเมนู LineOA','ฝ่ายขาย/บริการ','Ford'),
+    P('m1','2026-07-01','LineOA','ริชเมนู LineOA','ฝ่ายขาย/บริการ','MITSU'),
+    P('m1','2026-07-02','Video','ตัดคลิป FAST AUTO SHOW THAILAND 2026 เริ่มแล้ว!','ฝ่ายขาย','MITSU','4','22,24','ผ่าน','https://www.facebook.com/share/v/1J2ea3mHyc/','มี Youtube ด้วย'),
+    P('m1','2026-07-02','Ads.ภาพเดี่ยว','Map โชว์รูม RMA','ฝ่ายบริการ','ALL'),
+    P('m1','2026-07-02','Ads.ภาพเดี่ยว','BD กีฬาสี สีเหลือง (งานคนอื่นขอ)','ฝ่ายขาย','Chery'),
+    P('m1','2026-07-03','Ads.ภาพเดี่ยว','ป้าย Drl Name','ฝ่ายขาย','OJ'),
+    P('m1','2026-07-04','Shortสั้น','ตัดคลิป ส่องโปรในงาน','ฝ่ายขาย','MITSU','4','11,13','ผ่าน','https://www.facebook.com/share/r/1DSUt8FYBS/','มี Youtube + Tiktok'),
+    P('m1','2026-07-05','Ads.ภาพเดี่ยว','AD Chery TIGGO 8 PHEV 7 ที่นั่ง...คุ้มกว่าที่เคย','ฝ่ายขาย','Chery','1','4,19','ผ่าน','https://www.facebook.com/share/p/195MDcpyCi/'),
+    P('m1','2026-07-07','Ads.ภาพเดี่ยว','AD Service เช็คระยะ แจกน้ำหอม','ฝ่ายบริการ','Chery','','0','ไม่ผ่าน'),
+    /* ---------- เนม : แผนเดือน ก.ค. ---------- */
+    L('m1','2026-07',1,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','AD Service เช็คระยะ แจกน้ำหอม','Chery','1','ฝ่ายบริการ','7/7/2026'),
+    L('m1','2026-07',2,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','AD Service เคลมตัวถังและสี','Chery','1','ฝ่ายบริการ','14/07/2026'),
+    L('m1','2026-07',3,'ยังไม่เริ่ม','Liveสด','Chery Q พูดถึงทดลองขับ','Chery','1','ฝ่ายขาย',''),
+    L('m1','2026-07',4,'เสร็จสิ้น','Ads.ภาพเดี่ยว','AD Chery TIGGO 8 ราคาใหม่','Chery','1','ฝ่ายขาย','5/7/2026'),
+    L('m1','2026-07',5,'เสร็จสิ้น','LineOA','ริสเมนูธีมบอลโลก','Chery','0','ฝ่ายบริการ','1/7/2026'),
+    L('m1','2026-07',6,'เสร็จสิ้น','LineOA','ริสเมนูธีมบอลโลก','MITSU','0','ฝ่ายบริการ','1/7/2026'),
+    L('m1','2026-07',7,'เสร็จสิ้น','LineOA','ริสเมนูธีมบอลโลก','Ford','0','ฝ่ายบริการ','1/7/2026'),
+    L('m1','2026-07',8,'ยังไม่เริ่ม','LineOA','ริสเมนูธีมหลัก , บอลโลก','OJ','0','ฝ่ายบริการ','ไม่มีกำหนด'),
+    L('m1','2026-07',9,'ยังไม่เริ่ม','LineOA','ทำทุกอย่างใน LineOA','OJ','0','ฝ่ายบริการ','ไม่มีกำหนด'),
+    L('m1','2026-07',10,'เสร็จสิ้น','Video','ตัดคลิป ส่องโปรในงาน','MITSU','4','ฝ่ายขาย','4/7/2026'),
+    L('m1','2026-07',11,'เสร็จสิ้น','Video','ตัดคลิป FAST AUTO SHOW THAILAND 2026 เริ่มแล้ว!','MITSU','4','ฝ่ายขาย','2/7/2026'),
+    L('m1','2026-07',12,'กำลังออกแบบ','Ads.ภาพเดี่ยว','AD Service ตรวจเช็ครถ','Chery','1','ฝ่ายบริการ','18/07/2026'),
+    L('m1','2026-07',12,'อยู่ในขั้นตอนทำ','Shortสั้น','ตัดคลิป V23 ขับ2ขับ4 ต่างกันยังไง','Chery','1','ฝ่ายขาย',''),
+    L('m1','2026-07',13,'อยู่ในขั้นตอนทำ','Shortสั้น','ตัดคลิป V23 พับเบาะแคมปิ้งยังไง','Chery','1','ฝ่ายขาย',''),
+    L('m1','2026-07',14,'รออนุมัติ','Ads.ภาพเดี่ยว','AD รับสมัครเจ้าหน้าที่อะไหล่','Chery','1','ฝ่ายบริการ',''),
+    L('m1','2026-07',15,'เสร็จสิ้น','Shortสั้น','ตัดและถ่าย คลิปตลก','Chery','1','ฝ่ายบริการ','3/7/2026'),
+    /* ---------- ใต้ : ผลงาน ---------- */
+    P('m2','2026-06-28','Ads.ภาพเดี่ยว','แคมเปญ ส่วนลด Raptor','ฝ่ายขาย','Ford','5','0','ไม่ผ่าน'),
+    P('m2','2026-06-28','Ads.ภาพเดี่ยว','Ranger Super duty เกิดมาเพื่อใคร?','ฝ่ายขาย','Ford','5','0','ไม่ผ่าน'),
+    P('m2','2026-06-28','Ads.ภาพอัลบั้ม','FAST Auto Show Thailand 2026 เริ่มแล้ว','ฝ่ายขาย','MITSU','4','0','ไม่ผ่าน'),
+    P('m2','2026-07-01','Ads.ภาพอัลบั้ม','FAST Auto Show Thailand 2026 ภาพบรรยากาศ','ฝ่ายขาย','MITSU','1'),
+    P('m2','2026-07-03','Ads.ภาพอัลบั้ม','TopSale ford','ฝ่ายขาย','Ford','5','10 + 1','','https://www.facebook.com/Cityfordrma/'),
+    P('m2','2026-07-03','Ads.ภาพอัลบั้ม','TopSale mitsu','ฝ่ายขาย','MITSU','4','11 + 0','','https://www.facebook.com/mitsurma/'),
+    P('m2','2026-07-03','Ads.ภาพเดี่ยว','TopSale chery','ฝ่ายขาย','Chery','1','6 + 1','','https://www.facebook.com/Cheryrma/'),
+    P('m2','2026-07-03','Ads.ภาพเดี่ยว','new Attage เปลี่ยนตรงไหน','ฝ่ายขาย','MITSU','4','','','https://www.facebook.com/photo/?fbid=1456415256506259&set=a.419009526913509'),
+    P('m2','2026-07-04','Ads.ภาพเดี่ยว','โปรโมชั่นศูนย์บริการ','ฝ่ายบริการ','MITSU','4','','','https://www.facebook.com/photo/?fbid=1457240126423772&set=a.419009526913509'),
+    P('m2','2026-07-04','Ads.ภาพเดี่ยว','Ford Ranger โปรแรงแห่งปี -779,000 บาท','ฝ่ายขาย','Ford','5','','','https://www.facebook.com/photo/?fbid=1338315778490202&set=a.487457683576020'),
+    /* ---------- ใต้ : แผนเดือน ก.ค. ---------- */
+    L('m2','2026-07',1,'กำลังออกแบบ','Ads.ภาพเดี่ยว','กรอบรูป ฟุตบอลโลก 2026 ส่งมอบ','Ford','','ฝ่ายขาย',''),
+    L('m2','2026-07',2,'กำลังออกแบบ','Ads.ภาพเดี่ยว','กรอบรูป ฟุตบอลโลก 2026 ส่งมอบ','MITSU','','ฝ่ายขาย',''),
+    L('m2','2026-07',3,'กำลังออกแบบ','Ads.ภาพเดี่ยว','กรอบรูป ฟุตบอลโลก 2026 ส่งมอบ','Chery','','ฝ่ายขาย',''),
+    L('m2','2026-07',5,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','New Everest ใหม่ SUV ที่พร้อมลุยทุกทริป','Ford','5','ฝ่ายขาย','3 ก.ค.'),
+    L('m2','2026-07',6,'ยังไม่เริ่ม','Ads.ภาพอัลบั้ม','เช็กรถก่อนเดินทางช่วงหน้าฝน ต้องเช็กอะไรบ้าง?','Ford','5','','4 ก.ค.'),
+    L('m2','2026-07',7,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ADs.ประกาศวันหยุดงานกีฬาสี','Ford','5','ฝ่ายบริการ','5 ก.ค.'),
+    L('m2','2026-07',8,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ADs.ประกาศวันหยุดงานกีฬาสี','MITSU','4','ฝ่ายบริการ','5 ก.ค.'),
+    L('m2','2026-07',9,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ADs.ประกาศวันหยุดงานกีฬาสี','Chery','1','ฝ่ายบริการ','5 ก.ค.'),
+    L('m2','2026-07',10,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ลูกค้ารีวิวบริการศูนย์ Ford RMA','Ford','5','ฝ่ายบริการ','6 ก.ค.'),
+    L('m2','2026-07',11,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','โปรเช็กระยะและอะไหล่แท้เดือนกรกฎาคม','Ford','5','ฝ่ายบริการ','7 ก.ค.'),
+    L('m2','2026-07',12,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ทำไมต้องเปลี่ยนใบปัดน้ำฝนช่วงหน้าฝน','Ford','5','ฝ่ายบริการ','9 ก.ค.'),
+    L('m2','2026-07',13,'ยังไม่เริ่ม','Ads.ภาพอัลบั้ม','ad event World Cup เหลืออีก 7 วัน','Ford','5','ฝ่ายขาย','10 ก.ค.'),
+    L('m2','2026-07',14,'ยังไม่เริ่ม','Ads.ภาพอัลบั้ม','ad event World Cup เหลืออีก 7 วัน','MITSU','4','ฝ่ายขาย','10 ก.ค.'),
+    L('m2','2026-07',15,'ยังไม่เริ่ม','Ads.ภาพอัลบั้ม','ad event World Cup เหลืออีก 7 วัน','Chery','1','ฝ่ายขาย','10 ก.ค.'),
+    L('m2','2026-07',16,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','Everest Active ส่วนลด','Ford','5','ฝ่ายขาย','11 ก.ค.'),
+    L('m2','2026-07',17,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','5 จุดที่ควรเช็กก่อนขับรถทางไกล','Ford','5','ฝ่ายบริการ','13 ก.ค.'),
+    L('m2','2026-07',18,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','แคมเปญ DBl Xls 779,000','Ford','5','ฝ่ายขาย','14 ก.ค.'),
+    L('m2','2026-07',19,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','เหลืออีก 2 วัน Ford World Cup','Ford','5','ฝ่ายขาย','15 ก.ค.'),
+    L('m2','2026-07',20,'ยังไม่เริ่ม','Liveสด','event World Cup Day 1','Ford','1','ฝ่ายขาย','17 ก.ค.'),
+    L('m2','2026-07',21,'ยังไม่เริ่ม','Ads.ภาพอัลบั้ม','รวมภาพความประทับใจ Ford World Cup','Ford','5','ฝ่ายขาย','20 ก.ค.'),
+    L('m2','2026-07',22,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','หลังเดินทางไกล อย่าลืมเช็กช่วงล่าง','Ford','5','ฝ่ายบริการ','21 ก.ค.'),
+    L('m2','2026-07',23,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','รีวิวลูกค้าเปลี่ยนถ่ายน้ำมันเครื่อง','Ford','5','ฝ่ายบริการ','23 ก.ค.'),
+    L('m2','2026-07',24,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','โปรศูนย์บริการเดือนกรกฎาคม','Ford','5','ฝ่ายบริการ','24 ก.ค.'),
+    L('m2','2026-07',25,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','รีวิวบริการ Ford RMA ทั้ง 4 สาขา','Ford','5','ฝ่ายบริการ','27 ก.ค.'),
+    L('m2','2026-07',26,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','super duty แคมเปญ','Ford','5','ฝ่ายขาย','28 ก.ค.'),
+    L('m2','2026-07',27,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว','Ford','5','ฝ่ายบริการ','28 ก.ค.'),
+    L('m2','2026-07',28,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว','MITSU','4','ฝ่ายบริการ','28 ก.ค.'),
+    L('m2','2026-07',29,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเฉลิมพระชนมพรรษาพระบาทสมเด็จพระเจ้าอยู่หัว','Chery','1','ฝ่ายบริการ','28 ก.ค.'),
+    L('m2','2026-07',30,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันอาสาฬหบูชา','Ford','5','ฝ่ายบริการ','29 ก.ค.'),
+    L('m2','2026-07',31,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันอาสาฬหบูชา','MITSU','4','ฝ่ายบริการ','29 ก.ค.'),
+    L('m2','2026-07',32,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันอาสาฬหบูชา','Chery','1','ฝ่ายบริการ','29 ก.ค.'),
+    L('m2','2026-07',33,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเข้าพรรษา','Ford','5','ฝ่ายบริการ','30 ก.ค.'),
+    L('m2','2026-07',34,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเข้าพรรษา','MITSU','4','ฝ่ายบริการ','30 ก.ค.'),
+    L('m2','2026-07',35,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','วันเข้าพรรษา','Chery','1','ฝ่ายบริการ','30 ก.ค.'),
+    /* ---------- นิว : ผลงาน (ตัด+ถ่าย) ---------- */
+    P('m3','2026-07-03','Ads.ภาพเดี่ยว','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-07','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-07','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    P('m3','2026-07-07','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-10','Video','โปรโมชั่น / ให้ความรู้ (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-10','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-10','Video','ให้ความรู้ (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    P('m3','2026-07-14','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-14','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-14','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    P('m3','2026-07-17','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-17','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-17','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    P('m3','2026-07-21','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-21','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-21','Video','โปรโมชั่น (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    P('m3','2026-07-24','Video','สัมภาษณ์ (ตัด+ถ่าย)','ฝ่ายบริการ','Ford','5'),
+    P('m3','2026-07-24','Video','สัมภาษณ์ (ตัด+ถ่าย)','ฝ่ายบริการ','MITSU','4'),
+    P('m3','2026-07-24','Video','สัมภาษณ์ (ตัด+ถ่าย)','ฝ่ายบริการ','Chery','1'),
+    /* ---------- นิว : แผนเดือน ก.ค. ---------- */
+    L('m3','2026-07',1,'อยู่ในขั้นตอนทำ','Video','โปรโมชั่น','Ford','5','ฝ่ายบริการ','7/7/2026','แบต เบรค ยาง'),
+    L('m3','2026-07',2,'เสร็จสิ้น','Ads.ภาพเดี่ยว','โปรโมชั่นฝ่ายบริการ','Ford','5','ฝ่ายบริการ','3/7/2026','แบต เบรค ยาง'),
+    L('m3','2026-07',3,'อยู่ในขั้นตอนทำ','Video','โปรโมชั่น','Chery','1','ฝ่ายบริการ','7/7/2026','แผ่นกันกระแทก'),
+    L('m3','2026-07',4,'อยู่ในขั้นตอนทำ','Video','โปรโมชั่น','MITSU','4','ฝ่ายบริการ','7/7/2026','ส่วนลดอะไหล่'),
+    L('m3','2026-07',5,'อยู่ในขั้นตอนทำ','Video','โปรโมชั่น / ให้ความรู้','Ford','5','ฝ่ายบริการ','10/7/2026','รถเกิน 5 ปี / รถมีปัญหา'),
+    L('m3','2026-07',6,'อยู่ในขั้นตอนทำ','Video','โปรโมชั่น','MITSU','4','ฝ่ายบริการ','10/7/2026','ศูนย์ตัวถังและสี'),
+    L('m3','2026-07',7,'อยู่ในขั้นตอนทำ','Video','ให้ความรู้','Chery','1','ฝ่ายบริการ','10/7/2026','วิธีดูแลรถไฟฟ้าเบื้องต้น'),
+    L('m3','2026-07',8,'ยังไม่เริ่ม','Video','โปรโมชั่น','Ford','5','ฝ่ายบริการ','14/7/2026'),
+    L('m3','2026-07',9,'ยังไม่เริ่ม','Video','โปรโมชั่น','MITSU','4','ฝ่ายบริการ','14/7/2026'),
+    L('m3','2026-07',10,'ยังไม่เริ่ม','Video','โปรโมชั่น','Chery','1','ฝ่ายบริการ','14/7/2026'),
+    L('m3','2026-07',11,'ยังไม่เริ่ม','Video','โปรโมชั่น','Ford','5','ฝ่ายบริการ','17/7/2026'),
+    L('m3','2026-07',12,'ยังไม่เริ่ม','Video','โปรโมชั่น','MITSU','4','ฝ่ายบริการ','17/7/2026'),
+    L('m3','2026-07',13,'ยังไม่เริ่ม','Video','โปรโมชั่น','Chery','1','ฝ่ายบริการ','17/7/2026'),
+    L('m3','2026-07',14,'ยังไม่เริ่ม','Video','โปรโมชั่น','Ford','5','ฝ่ายบริการ','21/7/2026'),
+    L('m3','2026-07',15,'ยังไม่เริ่ม','Video','โปรโมชั่น','MITSU','4','ฝ่ายบริการ','21/7/2026'),
+    L('m3','2026-07',16,'ยังไม่เริ่ม','Video','โปรโมชั่น','Chery','1','ฝ่ายบริการ','21/7/2026'),
+    L('m3','2026-07',17,'ยังไม่เริ่ม','Video','สัมภาษณ์','Ford','5','ฝ่ายบริการ','24/7/2026'),
+    L('m3','2026-07',18,'ยังไม่เริ่ม','Video','สัมภาษณ์','MITSU','4','ฝ่ายบริการ','24/7/2026'),
+    L('m3','2026-07',19,'ยังไม่เริ่ม','Video','สัมภาษณ์','Chery','1','ฝ่ายบริการ','24/7/2026'),
+    /* ---------- นัท : ผลงาน ---------- */
+    P('m4','2026-07-01','Ads.ภาพเดี่ยว','บรรยากาศงาน','ฝ่ายขาย','MITSU','4','','','https://www.facebook.com/share/p/1DLxNYifbL/'),
+    P('m4','2026-07-01','Video','เปิดบูทงานฟาส บางนา','ฝ่ายขาย','MITSU','4','','','https://www.facebook.com/share/v/1Bhyp3r2vt/'),
+    P('m4','2026-07-03','Liveสด','Live แคมเปญในงาน','ฝ่ายขาย','MITSU'),
+    P('m4','2026-07-04','Shortสั้น','ส่องโปรในงานฟาส','ฝ่ายขาย','MITSU','3','','','https://www.facebook.com/share/r/1DHmhJhUaS/'),
+    P('m4','2026-07-04','Shortสั้น','จอง Chery Q','ฝ่ายขาย','Chery','1','','','https://www.facebook.com/share/r/1EWAS17TKB/'),
+    P('m4','2026-07-05','Video','รับรถคันที่ 16','ฝ่ายขาย','MITSU','1','','','https://www.facebook.com/share/v/1DwJkkWVzx/'),
+    /* ---------- นัท : แผนเดือน ก.ค. ---------- */
+    L('m4','2026-07',1,'เสร็จสิ้น','Video','Chery Q','Chery','1','ฝ่ายขาย','2/7/2026','รับจอง'),
+    L('m4','2026-07',2,'เสร็จสิ้น','Video','เปิดบูทงานฟาสบางนา','MITSU','4','ฝ่ายขาย','2/7/2026'),
+    L('m4','2026-07',2,'เสร็จสิ้น','Video','ส่งมอบลูกค้า','MITSU','1','ฝ่ายขาย','4/7/2026','ส่งมอบลูกค้าจากกาญจนบุรี'),
+    L('m4','2026-07',3,'เสร็จสิ้น','Video','บัตรน้ำมัน 100,000','Ford','','ฝ่ายขาย','4/7/2026'),
+    L('m4','2026-07',4,'เสร็จสิ้น','Video','ส่องแคมเปญงานฟาสบางนา','MITSU','4','ฝ่ายขาย','4/7/2026','ดอกเบี้ยพิเศษ / ส่วนลด'),
+    L('m4','2026-07',5,'อยู่ในขั้นตอนทำ','Video','งานบางแสน','Ford','1','ฝ่ายขาย','6/7/2026','บรรยากาศ / รถที่ใช้แข่ง'),
+    L('m4','2026-07',6,'อยู่ในขั้นตอนทำ','Video','ขับ2ขับ4ต่างกันยังไง','Chery','1','ฝ่ายขาย','6/7/2026','ความต่างระหว่างขับ 2/4'),
+    L('m4','2026-07',7,'ยังไม่เริ่ม','Video','Ford Rg XL+','Ford','1','ฝ่ายขาย','8/7/2026','ความคุ้มค่า'),
+    L('m4','2026-07',8,'ยังไม่เริ่ม','Video','Xpander ตอบโจทย์รถครอบครัวยังไง','MITSU','1','ฝ่ายขาย',''),
+    /* ---------- เตย : ผลงาน ---------- */
+    P('m5','2026-06-27','Ads.ภาพเดี่ยว','แคมเปญ Xpander','ฝ่ายขาย','MITSU','4','0','ไม่ผ่าน','https://www.facebook.com/share/p/18P7UPUfFr/'),
+    P('m5','2026-07-01','Ads.ภาพเดี่ยว','Ads PAJERO GT ราคาพิเศษ 1,069,000 บาท จากราคาปกติ 1,139,000 บาท','ฝ่ายขาย','MITSU','4','','','https://www.facebook.com/share/p/1DQD26or4V/'),
+    P('m5','2026-07-01','ยิง Ads FB','PAJERO GT ราคาพิเศษ 1,069,000 บาท','ฝ่ายขาย','MITSU','1'),
+    P('m5','2026-07-02','Ads.ภาพเดี่ยว','ฟอร์ดใส้กรองน้ำมันเครื่อง ราคา 1 บาท','ฝ่ายบริการ','Ford','5','','','https://www.facebook.com/share/p/18GJt1uWGE/'),
+    P('m5','2026-07-02','LineOA','บอร์ดแคส: ฟอร์ดใส้กรองน้ำมันเครื่อง ราคา 1 บาท','ฝ่ายบริการ','Ford','1'),
+    P('m5','2026-07-02','ยิง Ads FB','ฟอร์ดใส้กรองน้ำมันเครื่อง ราคา 1 บาท','ฝ่ายบริการ','Ford','1'),
+    P('m5','2026-06-29','ยิง Ads FB','คลิป Ranger XL+ โปรโมชั่น 799,000 บาท','ฝ่ายขาย','Ford','1'),
+    P('m5','2026-07-02','อื่นๆ','รีพอร์ต: ส่งอีเมลสรุปบูธเซ็นทรัลพระราม 2','ฝ่ายขาย','ALL'),
+    P('m5','2026-07-03','อื่นๆ','อบรม Facebook Meta Andromeda','ฝ่ายขาย','Ford'),
+    P('m5','2026-07-03','ออกแบบป้าย','ป้ายสแตนกีฬาสี','ฝ่ายขาย','ALL'),
+    P('m5','2026-07-03','ออกแบบป้าย','ป้าย BD เวทีกีฬาสี','ฝ่ายขาย','ALL'),
+    P('m5','2026-07-03','ออกแบบป้าย','ป้ายรางวัลกีฬาสี','ฝ่ายขาย','ALL'),
+    P('m5','2026-07-05','Ads.ภาพอัลบั้ม','บรรยากาศบูธ Fast Auto Show','ฝ่ายขาย','MITSU','1'),
+    /* ---------- เตย : แผนเดือน ก.ค. ---------- */
+    L('m5','2026-07',1,'เสร็จสิ้น','Ads.ภาพเดี่ยว','Ads PAJERO GT ราคาพิเศษ 1,069,000 บาท','MITSU','4','ฝ่ายขาย','1/7/2026'),
+    L('m5','2026-07',2,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','แคมเปญขายทุกรุ่นประจำเดือน ก.ค.69','Ford/MITSU','9','ฝ่ายขาย','3/7/2026'),
+    L('m5','2026-07',3,'ยังไม่เริ่ม','Ads.ภาพเดี่ยว','ฟอร์ดลดคุ้มครบครัน ลุ้นมันส์เติมน้ำมันฟรี','Ford','5','ฝ่ายบริการ','3/7/2026'),
+    L('m5','2026-07',4,'เสร็จสิ้น','ยิง Ads FB','Ads PAJERO GT ราคาพิเศษ 1,069,000 บาท','MITSU','1','ฝ่ายขาย','1/7/2026'),
+    L('m5','2026-07',5,'ยังไม่เริ่ม','LineOA','ประกาศหยุดงานกีฬาสีประจำปี (ภาพ FB/บรอดแคส)','ALL','10','ฝ่ายขาย/บริการ','5/7/2026'),
+    L('m5','2026-07',6,'เสร็จสิ้น','ออกแบบป้าย','ป้ายรางวัลกีฬาสี (แผ่นฟิวเจอร์บอร์ด 6 ป้าย)','ALL','','','2/7/2026'),
+    L('m5','2026-07',7,'ยังไม่เริ่ม','อื่นๆ','พรีเซ็นเปิดห้อง Hamer — แผนเปิดตัวห้อง Hamer','','','','3/7/2026'),
+    L('m5','2026-07',8,'เสร็จสิ้น','Ads.ภาพเดี่ยว','ฟอร์ดใส้กรองน้ำมันเครื่อง ราคา 1 บาท','Ford','5','ฝ่ายบริการ','2/7/2026'),
+    L('m5','2026-07',9,'เสร็จสิ้น','LineOA','บอร์ดแคส: ฟอร์ดใส้กรองน้ำมันเครื่อง ราคา 1 บาท','Ford','','',''),
+    L('m5','2026-07',10,'เสร็จสิ้น','อื่นๆ','เคลียบิล ร้านอาหารป้าบุญทริปบางแสน','Chery','','ฝ่ายขาย','2/7/2026'),
+    L('m5','2026-07',11,'ยังไม่เริ่ม','อื่นๆ','แผนกิจกรรมออฟไลน์เดือน ก.ค.69 — บูธนอกสถานที่','ALL','','ฝ่ายขาย',''),
+    L('m5','2026-07',12,'ยังไม่เริ่ม','อื่นๆ','แผน Event Showroom — แคมเปญ ของพรีเมี่ยม Ads','ALL','','ฝ่ายบริการ',''),
+    L('m5','2026-07',13,'เสร็จสิ้น','อื่นๆ','ส่งอีเมลสรุปบูธเซ็นทรัลพระราม 2','','','','','ส่งเรียบร้อย'),
+    L('m5','2026-07',14,'เสร็จสิ้น','ออกแบบป้าย','ป้ายสแตนกีฬาสี (ไวนิลเจาะตาไก่ 6x1.15 M)','ALL','','','','ส่งผลิต 04/07/2026 เรียบร้อย'),
+    L('m5','2026-07',15,'เสร็จสิ้น','ออกแบบป้าย','ป้ายเวทีกีฬาสี (ไวนิลเจาะตาไก่ 3x12 M)','ALL','','','','ส่งผลิต 04/07/2026'),
+    L('m5','2026-07',16,'เสร็จสิ้น','อื่นๆ','อบรม PIP & LMM Transformation 2026','Ford','','ฝ่ายขาย/บริการ','3/7/2026','Facebook Meta Andromeda / สร้างคอนเทนต์ / สอนพรอมเจนภาพ / dashboard'),
+    L('m5','2026-07',17,'รอสรุปแบบ','ออกแบบป้าย','ป้ายถือแม่สี (ป้ายสีถือมีด้ามจับ)','','','','','รอสรุปแคมเปญ'),
+    L('m5','2026-07',18,'รอสรุปแบบ','อื่นๆ','ใบเสนอราคาไวนิลหน้าโชว์รูม OJ + ค่าติดตั้ง (3x12 M ร้อยท่อ 4 ด้าน)','OJ','','','','รอสรุปแคมเปญ'),
+    L('m5','2026-07',19,'ยังไม่เริ่ม','อื่นๆ','ใบกำกับงานผลิตกีฬาสี','','','','',''),
+    L('m5','2026-07',20,'เสร็จสิ้น','อื่นๆ','ภาพถ่ายบรรยากาศบูธ Fast Auto Show','MITSU','','','','')
+  ],
+  prodTasks: [
+    R('m7','2026-06-29','ด่วน','สาขา พระราม 2','วัสดุอุปกรณ์การออกบูธพัง / ชำรุด','ส่งซ่อมร้านเฟอร์นิเจอร์ เอส.เค.','30/6/2026','3/7/2026','ส่งร้านป้าย/ส่งซ่อมแล้ว','ซ่อมโครงสร้างเคาน์เตอร์ออกบูธ'),
+    R('m7','2026-06-30','ด่วนที่สุด','สาขา กัลปพฤกษ์','ไวนิล เสียหาย / ซีดจาง','ส่งต่อ น้องเตย (ออกแบบกราฟิก)','30/6/2026','','รอดีไซเนอร์ส่งแบบ','รอไฟล์อาร์ตเวิร์กแคมเปญใหม่เพื่อส่งพิมพ์'),
+    R('m7','2026-07-01','ปกติ','โชว์รูม Chery','อยากได้ป้ายห้องหน้าโชว์รูม','ส่งต่อ น้องเนม (ดู CI แบรนด์)','1/7/2026','','รอดีไซเนอร์ส่งแบบ','รอบริษัทสรุปและอนุมัติแบบป้ายห้อง'),
+    R('m8','2026-07-03','ปกติ','Ford สาขาหัวหมาก','ป้ายแบนเนอร์ใหญ่ สาขาหัวหมากซีดจาง','ส่งร้านผลิตเรียบร้อย','30/6/2026','2/7/2026','รับงานผลิตเรียบร้อย','ติดตั้งป้ายเสร็จเรียบร้อย'),
+    R('m8','2026-07-03','ปกติ','Ford สาขาหัวหมากและพระราม 4','ตั้งกล่องรับบริจาคข้าว','','','3/7/2026','ตั้งกล่องเรียบร้อย','ตั้งกล่องเรียบร้อย'),
+    R('m8','2026-07-01','ปกติ','โชว์รูม Chery','อยากได้ป้ายห้องหน้าโชว์รูม','ส่งต่อ น้องเนม (ดู CI แบรนด์)','1/7/2026','','รอดีไซเนอร์ส่งแบบ','รอบริษัทสรุปและอนุมัติแบบป้ายห้อง'),
+    R('m9','2026-06-29','ด่วน','สาขา พระราม 2','วัสดุอุปกรณ์การออกบูธพัง / ชำรุด','ส่งซ่อมร้านเฟอร์นิเจอร์ เอส.เค.','30/6/2026','3/7/2026','ส่งร้านป้าย/ส่งซ่อมแล้ว','ซ่อมโครงสร้างเคาน์เตอร์ออกบูธ'),
+    R('m9','2026-06-30','ด่วนที่สุด','สาขา กัลปพฤกษ์','ไวนิล เสียหาย / ซีดจาง','ส่งต่อ น้องเตย (ออกแบบกราฟิก)','30/6/2026','','รอดีไซเนอร์ส่งแบบ','รอไฟล์อาร์ตเวิร์กแคมเปญใหม่'),
+    R('m9','2026-07-01','ปกติ','โชว์รูม Chery','อยากได้ป้ายห้องหน้าโชว์รูม','ส่งต่อ น้องเนม (ดู CI แบรนด์)','1/7/2026','','รอดีไซเนอร์ส่งแบบ','รอบริษัทสรุปและอนุมัติแบบป้ายห้อง')
+  ],
+  projects: [
+    {id:'pj1', name:'🏬 Showroom Decoration', sub:'โครงการ Chery RMA Showroom (จุดบริการ Service & ห้องส่งมอบรถ)', groups:[
+      {id:'g11', name:'Phase 1: เตรียมแบบและวัดหน้างาน (Design & Measurement)', items:[
+        I('ยังไม่ได้ทำ','วัดขนาดพื้นที่จริงหน้างานและถ่ายรูปมุมติดตั้ง','','ทุกจุด (ข้อ 1, 2, 3)','','หนูนา','','ป้องกันขนาดคลาดเคลื่อนก่อนผลิต'),
+        I('ยังไม่ได้ทำ','ทำ Google Map หมุดชั่วคราว','','Location','OJ','หนูนา',''),
+        I('ออกแบบแล้ว','ออกแบบและจัดทำ Mockup ป้าย Logo RMA','','จุดจอดรับรถ Service','Chery','หนูนา','','ตรวจความถูกต้องร่วมกับทีม CI / แบรนด์','3440x923 mm'),
+        I('ออกแบบแล้ว','สรุปแบบสวน / เลือกประเภทต้นไม้และอุปกรณ์ตกแต่ง','','บริเวณจุดรับรถ Service','Chery','หนูนา','','เน้นดูแลรักษาง่ายและเข้ากับธีม Chery','พื้น 260x225 cm'),
+        I('รอสรุปแบบ','ออกแบบกราฟิก/ดีไซน์ตกแต่งกำแพงด้านบนห้องส่งมอบ','','หน้าตรง และด้านขวา','Chery','หนูนา',''),
+        I('ออกแบบแล้ว','ออกแบบกราฟฟิคป้ายทางเข้า Service','','ป้ายไม้พลาสวูดทางเข้า Service','Chery','เนม/ปาค/เตย','','ขนาด 5 มิล','2.4x3.7 M'),
+        I('ออกแบบแล้ว','ออกแบบกราฟฟิคป้ายหลังคา','','บนหลังคา Showroom','Chery','เนม','','','ยาว 10.81 M สูง 6 M'),
+        I('ยังไม่ได้ทำ','สติ๊กเกอร์ห้องส่งมอบ OJ Temp','','จุดส่งมอบ Temp','OJ','ปาร์ค/เนม','','รอพี่ต่ออินทีเรียส่งไฟล์ให้','793x339 cm'),
+        I('ออกแบบแล้ว','ป้ายเปิดให้บริการแล้ว','','ติดหน้าเสาโชว์รูม','OJ','เนม/ปาค','','รอติดตั้ง','5x5.5'),
+        I('ออกแบบแล้ว','Giant flag Chery','','หน้าโชว์รูม','Chery','เนม','','','95x230 cm'),
+        I('ออกแบบแล้ว','ป้าย Drl Name','','หน้าโชว์รูม','OJ','เนม','','','12x3 M'),
+        I('ออกแบบแล้ว','ออกแบบ AW FORD President 6 ปีซ้อน สาขาหัวหมาก','','หน้าโชว์รูม','FORD','ไต้ฝุ่น','','','700x280 cm'),
+        I('ออกแบบแล้ว','ออกแบบเคาเตอร์ OJ','','Temp OJ','OJ','เนม',''),
+        I('ยังไม่ได้ทำ','Giant flag OJ','','หน้าโชว์รูม','OJ','เนม','','รอไฟล์เงื่อนไขจากคุณต่ออินทีเรีย','95x230 cm')
+      ]},
+      {id:'g12', name:'Phase 2: จัดซื้อ จัดจ้าง และผลิต (Procurement & Production)', items:[
+        I('ยังไม่ได้ทำ','ส่งอนุมัติแบบและประเมินราคากับ Supplier / ช่าง','','ทุกจุด','','','','เปรียบเทียบราคาเสนออนุมัติงบ'),
+        I('กำลังผลิต','ส่งงานผลิต เคาเตอร์ OJ','','Temp OJ','OJ','เนม','','ส่งงานผลิตแล้ว'),
+        I('กำลังผลิต','Giant flag Chery','','หน้าโชว์รูม','Chery','เนม','','ส่งงานผลิตแล้ว','95x230 cm'),
+        I('รออนุมัติ','สรุปแบบสวน / เลือกประเภทต้นไม้และอุปกรณ์ตกแต่ง','','บริเวณจุดรับรถ Service','Chery','หนูนา','','รออนุมัติ CI กับ Network ให้กิ้มกับพี่อุ๋ยช่วย'),
+        I('ส่งต่องานแล้ว','ป้ายเนมเพลท Chery OJ','','ติดรถ','Chery/OJ','ปาค','','ส่งต่องานให้กิ้มส่งเมลแล้ว','48x15 cm'),
+        I('กำลังผลิต','ป้ายทางเข้า Service (ไม้พลาสวูด)','','ทางเข้า Service','Chery','เนม/ปาค/เตย','','พี่เจี๊ยบจัดซื้อให้คุณพอลเซ็นแล้ว','2.4x3.7 M'),
+        I('กำลังผลิต','สั่งผลิตป้าย Logo RMA และโครงสร้างติดตั้ง','','จุดจอดรับรถ Service','','','','พี่เจี๊ยบจัดซื้อให้คุณพอลเซ็นแล้ว'),
+        I('รอติดตั้ง','ป้ายหลังคา Showroom','','บนหลังคา Showroom','Chery','เนม','','รอฝ่ายอาคารติดแผ่นฝ้ากันลม','10.81x6 M'),
+        I('กำลังทำ','AW FORD President 6 ปีซ้อน สาขาหัวหมาก','','หน้าโชว์รูม','Ford','ไต้ฝุ่น','','ส่งงานผลิตแล้ว','700x280 cm'),
+        I('รับงานผลิตแล้ว','ป้ายเปิดให้บริการแล้ว','','ติดหน้าเสาโชว์รูม','OJ','เนม/ปาค','','ผลิตแล้ว รับของแล้ว','5x5.5'),
+        I('ยังไม่ได้ส่งเมล','ป้าย Drl Name','','หน้าโชว์รูม','OJ','เนม','','รอใบเสนอราคาแล้วจะส่งให้พี่เจี๊ยบ','12x3 M')
+      ]},
+      {id:'g13', name:'Phase 3: ติดตั้งและตรวจรับงาน (Installation & QC)', items:[
+        I('ยังไม่ได้ทำ','นัดหมายวันเข้าทำงานร่วมกับผู้จัดการโชว์รูม / ช่าง','','ทุกจุด','','','','เพื่อไม่ให้กระทบกับการบริการลูกค้า'),
+        I('ติดตั้งแล้ว','ติดตั้งสติ๊กเกอร์แล็ป เคาเตอร์ OJ','','Temp OJ','OJ','เนม','','วิน/ปาร์ค/เนม ติดตั้ง'),
+        I('ยังไม่ได้ทำ','คุมงานติดตั้งป้าย Logo RMA และเก็บงานสี/โครงสร้าง','','จุดจอดรับรถ Service','','',''),
+        I('ยังไม่ได้ทำ','ลงพื้นที่จัดแต่งสวนและปูพื้นตกแต่ง','','บริเวณจุดรับรถ Service','','',''),
+        I('ยังไม่ได้ทำ','QC ตรวจรับงานรอบสุดท้าย ถ่ายรูปส่งผู้บริหาร','','ทุกจุด','','','','ทำเอกสารปิดจบงานและเคลียร์พื้นที่'),
+        I('ติดตั้งแล้ว','ป้ายเปิดให้บริการแล้ว','','ติดหน้าเสาโชว์รูม','OJ','เนม/ปาค','','ติดตั้งแล้ว','5x5.5'),
+        I('ติดตั้งแล้ว','AW FORD President 6 ปีซ้อน สาขาหัวหมาก','','หน้าโชว์รูม','Ford','','','','700x280 cm'),
+        I('ยังไม่ได้ติดตั้ง','Giant flag Chery','','หน้าโชว์รูม','Chery','เนม','','ส่งงานผลิตแล้ว','95x230 cm'),
+        I('ยังไม่ได้ติดตั้ง','ป้ายเนมเพลท Chery OJ','','ติดรถ','Chery/OJ','ปาค','','ส่งต่องานให้กิ้มส่งเมลแล้ว','48x15 cm'),
+        I('ยังไม่ได้ติดตั้ง','คุมงานติดตั้งป้าย/แต่งกำแพงด้านบนห้องส่งมอบ','','ทางเข้า Service','Chery','เนม/ปาค/เตย','','พี่เจี๊ยบจัดซื้อให้คุณพอลเซ็นแล้ว'),
+        I('ยังไม่ได้ติดตั้ง','ป้ายหลังคา Showroom','','บนหลังคา Showroom','Chery','เนม','','รอฝ่ายอาคารติดแผ่นฝ้ากันลม')
+      ]}
+    ]},
+    {id:'pj2', name:'🎪 Event Checklist', sub:'ตารางติดตามงานและเช็กลิสต์อีเวนต์ ทีมการตลาด RMA', groups:[
+      {id:'g21', name:'งาน Central Rama 2 (25 มิ.ย. - 1 ก.ค.)', items:[
+        I('เสร็จสิ้น','[เตรียมงาน] Ads พบกับ RMA 3 แบรนด์','1','นอกสถานที่','ALL','ใต้','22 มิ.ย.','โพสเรียบร้อยแล้ว'),
+        I('เสร็จสิ้น','[เตรียมงาน] บรีฟทีมขาย (QR code เก็บ PP / เงื่อนไข Live สด)','','นอกสถานที่','','เตย','24 มิ.ย.','นัดประชุมบรีฟเงื่อนไขร่วมกับทีม Sales หน้างาน'),
+        I('เสร็จสิ้น','[เตรียมงาน] เซ็ทบูธ: beach-flag / เสาล้อม / ถุงแคมเปญ','3','นอกสถานที่','','วิน/ปาร์ค','24 มิ.ย.','ตรวจเช็กความเรียบร้อยอุปกรณ์ตกแต่ง'),
+        I('เสร็จสิ้น','[เตรียมงาน] เซ็ทบูธ: ป้ายเนมเพลท / ป้ายแคมเปญ / สแตนดี้ Chery Q & mitsu','3','นอกสถานที่','','เตย/ปาร์ค','24 มิ.ย.'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Live Streaming Tiktok','1','นอกสถานที่','','โต๊ด','25 มิ.ย.','เตรียมอุปกรณ์และตรวจสอบสัญญาณอินเทอร์เน็ต'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Clip Content สั้น 3 แบรนด์','2','นอกสถานที่','ALL','นัท','25 มิ.ย.'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Post ภาพบรรยากาศลูกค้า','1','นอกสถานที่','','เนม','25 มิ.ย. - 1 ก.ค.'),
+        I('เสร็จสิ้น','[ระหว่างงาน] ลำโพง+ไมค์ มี MC มาโฟนให้วันสุดท้าย','1','นอกสถานที่','','ปาร์ค','1/7/2026'),
+        I('กำลังทำ','[จบงาน] สรุปยอด Lead ประจำวันและภาพรวมบูธ','','','','เตย','25 มิ.ย. - 1 ก.ค.','อัพเดทช่วงเช้าทุกวัน')
+      ]},
+      {id:'g22', name:'งาน Fast Auto Show (1-5 ก.ค. 69)', items:[
+        I('เสร็จสิ้น','[เตรียมงาน] Ads พบกับ Mitsu RMA','1','','MITSU','ใต้','27/06/69','https://www.facebook.com/share/p/1DxqASzPrm/'),
+        I('กำลังทำ','[เตรียมงาน] บรีฟทีมขาย (QR code เก็บ PP / เงื่อนไข Live สด)','','','','เตย','30/06/69','นัดประชุมบรีฟเงื่อนไขร่วมกับทีม Sales หน้างาน'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Live Streaming Tiktok','1','','','โต๊ด','1/7/2026','เตรียมอุปกรณ์และตรวจสอบสัญญาณอินเทอร์เน็ต'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Clip Content สั้น 2 คลิป','2','','','นัท','1/7/2026','https://www.facebook.com/share/v/1ACdis3LM3/'),
+        I('เสร็จสิ้น','[ระหว่างงาน] Post ภาพบรรยากาศลูกค้า','1','','','พี่ไต้','1/7/2026','https://www.facebook.com/share/p/1EJfDuWUAN/'),
+        I('เสร็จสิ้น','[ระหว่างงาน] บรรยากาศการจองภายในงาน','','','','เตย','','https://www.facebook.com/share/p/1AwCfBxNGz/'),
+        I('ยังไม่ได้ทำ','[จบงาน] สรุปยอด Lead ประจำวันและภาพรวมบูธ','','','','เตย','1-5 ก.ค. 69','อัพเดทช่วงเช้าทุกวัน')
+      ]},
+      {id:'g23', name:'งาน Event Showroom — ธีม World Cup (17-19 ก.ค. 69)', items:[
+        I('ยังไม่ได้ทำ','บรีฟทีมขายเรื่องแคมเปญ Event Showroom','','3 แบรนด์','ALL','เตย','6/7/2026','ติดปัญหา'),
+        I('ยังไม่ได้ทำ','Ads Event Showroom 3 แบรนด์','','3 แบรนด์','ALL','ใต้','8/7/2026'),
+        I('ยังไม่ได้ทำ','ยิง Ads ลงทะเบียน','','3 แบรนด์','ALL','ใต้','10/7/2026'),
+        I('ยังไม่ได้ทำ','สั่งของพรีเมี่ยม','','3 แบรนด์','ALL','เตย','6/7/2026'),
+        I('ส่งผลิตแล้ว','AW Backdrop FORD & Backdrop Mitsu','7','ทุกสาขา Ford','Ford','ใต้','30/6/69','เสร็จภายในวันที่ 1'),
+        I('ผลิตเสร็จแล้ว','AW stand worldcup','7','ทุกสาขา MITSU','MITSU','ใต้','1/7/69'),
+        I('มาแล้วยังไม่ได้ติดตั้ง','โกฟุตบอล / ลูกฟุตบอล / ถ้วยฟุตบอล','','','','วิน/ปาร์ค','','ติดปัญหา'),
+        I('รับงานเรียบร้อย','AW Backdrop FORD & Backdrop Mitsu / Standy บอลโลก','','','','วิน/ปาร์ค','2/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop ธีมฟุตบอลโลก','','Chery','Chery','ปาค','9/6/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop FORD ธีมฟุตบอลโลก','','Ford กัลปพฤกษ์','Ford','ปาค','2/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop FORD ธีมฟุตบอลโลก','','Ford พระราม 5','Ford','ปาค','2/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop Mitsu ธีมฟุตบอลโลก','','Mitsu Lumpini','MITSU','วิน','2/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop Mitsu ธีมฟุตบอลโลก','','Mitsu Rama 3','MITSU','วิน','2/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop FORD ธีมฟุตบอลโลก','','Ford พระราม 4','Ford','วิน','3/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop FORD','','Mitsu Rama 69','Ford','วิน/ปาร์ค','3/7/2026'),
+        I('ติดตั้งเรียบร้อย','AW Backdrop FORD','','Ford หัวหมาก','Ford','วิน/ปาร์ค','3/7/2026')
+      ]},
+      {id:'g24', name:'เก็บองค์ภา ทุกโชว์รูม', items:[
+        I('ยังไม่ได้ทำ','AW Backdrop','','Chery','Chery','ปาค','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford กัลปพฤกษ์','Ford','ปาค','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 5','Ford','ปาค','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Lumpini','MITSU','วิน','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 3','MITSU','วิน','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 4','Ford','วิน','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 69','MITSU','พี่บอล','30/06/69'),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford หัวหมาก','Ford','พี่บอล','30/06/69')
+      ]},
+      {id:'g25', name:'งานวันพ่อ (ติดตั้งเสร็จทุกโชว์รูม วันที่ 20)', items:[
+        I('ยังไม่ได้ทำ','ADs วันพ่อ','','','','',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Chery','Chery','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford กัลปพฤกษ์','Ford','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 5','Ford','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Lumpini','MITSU','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 3','MITSU','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 4','Ford','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 69','MITSU','พี่บอล',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford หัวหมาก','Ford','พี่บอล','')
+      ]},
+      {id:'g26', name:'เตรียมงานวันแม่ (21 ก.ค.)', items:[
+        I('ยังไม่ได้ทำ','AW Backdrop','','Chery','Chery','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford กัลปพฤกษ์','Ford','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 5','Ford','ปาค',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Lumpini','MITSU','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 3','MITSU','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford พระราม 4','Ford','วิน',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Mitsu Rama 69','MITSU','พี่บอล',''),
+        I('ยังไม่ได้ทำ','AW Backdrop','','Ford หัวหมาก','Ford','พี่บอล','')
+      ]},
+      {id:'g27', name:'งานกีฬาสี 2026', items:[
+        I('กำลังทำ','[เตรียมงาน] ออกแบบป้ายฉากสแตนกีฬาสี','5','','','เตย','3/7/2026','ขนาด 6x1.15 M สีแดง ส้ม น้ำเงิน เหลือง เขียว'),
+        I('กำลังทำ','[เตรียมงาน] ออกแบบป้าย BD เวทีกีฬาสี','1','','','เตย','3/7/2026','ขนาด 3x12 M'),
+        I('เสร็จสิ้น','[เตรียมงาน] ป้ายรางวัล 6 รางวัล','6','','','เตย','3/7/2026','45x90 CM ส่งผลิตแล้ว 04/07/2026'),
+        I('เสร็จสิ้น','[เตรียมงาน] เซ็ทบูธ: ป้ายเนมเพลท / ป้ายแคมเปญ / สแตนดี้','3','','','เตย/ปาร์ค','24 มิ.ย.'),
+        I('ยังไม่ได้ทำ','[ระหว่างงาน] ติดตั้งป้ายฉากสแตนกีฬาสี','5','','','ปาร์ค/วิน','10/7/2026'),
+        I('ยังไม่ได้ทำ','[ระหว่างงาน] ติดตั้งป้าย BD เวทีกีฬาสี','2','','','ปาร์ค/วิน','10/7/2026'),
+        I('ยังไม่ได้ทำ','[ระหว่างงาน] ถ่ายภาพ+วิดีโอบรรยากาศงานกีฬาสี','1','','','เนม/นัท','11/7/2026'),
+        I('ยังไม่ได้ทำ','[ระหว่างงาน] MC พิธีกร','1','','','เตย','11/7/2026'),
+        I('กำลังทำ','[จบงาน] ลงภาพและคลิปบรรยากาศกีฬาสี','','','','เนม/นัท','12/7/2026')
+      ]}
+    ]},
+    {id:'pj3', name:'🛠️ งานผลิต', sub:'แผนงานและเช็กลิสต์งานผลิต', groups:[
+      {id:'g31', name:'Phase 1: เตรียมแบบและวัดหน้างาน (Design & Measurement)', items:[
+        I('ยังไม่ได้ทำ','วัดขนาดพื้นที่จริงหน้างานและถ่ายรูปมุมติดตั้ง','','ทุกจุด (ข้อ 1, 2, 3)','','หนูนา','','ป้องกันขนาดคลาดเคลื่อนก่อนผลิต'),
+        I('กำลังทำ','คีออสออกบูธ มิตซู 2 chery 1','','บูธมิตซู','MITSU/Chery','เตย',''),
+        I('กำลังทำ','ผ้าสกายทูป (สีแดง/น้ำเงิน)','','Showroom','','เตย',''),
+        I('ยังไม่ได้ทำ','ธง beach-flag 6 เสา','6','ออกบูธนอกสถานที่','3 brand','เตย',''),
+        I('ยังไม่ได้ทำ','ออกบูธธงไจแอนซ์แฟลค หน้าโชว์รูม Chery สีแดง','','หน้าโชว์รูม Chery','Chery','',''),
+        I('กำลังทำ','รูปแบบเคาเตอร์ออกบูธ','','ออกบูธห้าง','3 brand','เตย','')
+      ]},
+      {id:'g32', name:'Phase 2: จัดซื้อ จัดจ้าง และผลิต (Procurement & Production)', items:[
+        I('ยังไม่ได้ทำ','ส่งอนุมัติแบบและประเมินราคากับ Supplier / ช่าง','','ทุกจุด','','','','เปรียบเทียบราคาเสนออนุมัติงบ')
+      ]},
+      {id:'g33', name:'Phase 3: ติดตั้งและตรวจรับงาน (Installation & QC)', items:[
+        I('ยังไม่ได้ทำ','นัดหมายวันเข้าทำงานร่วมกับผู้จัดการโชว์รูม / ช่าง','','ทุกจุด','','','','เพื่อไม่ให้กระทบกับการบริการลูกค้า')
+      ]}
+    ]}
+  ]
+};
+
+let state = JSON.parse(JSON.stringify(SEED));
+function save(){ try{ localStorage.setItem('teamOfficeRMA1', JSON.stringify(state)); }catch(e){ alert('⚠️ พื้นที่จัดเก็บเต็ม! ลองลบรูปในงานเก่าๆ ออกบ้าง'); } }
+function load(){ try{ const s = localStorage.getItem('teamOfficeRMA1'); if(s) state = JSON.parse(s); }catch(e){} }
+const uid = () => 'x' + Date.now() + Math.floor(Math.random()*999);
+const memberColor = m => COLORS[state.members.indexOf(m) % COLORS.length];
+const getMember = id => state.members.find(m=>m.id===id);
+const contentOf = id => state.tasks.filter(t=>t.memberId===id);
+const prodOf = id => state.prodTasks.filter(t=>t.memberId===id);
+const fmtDate = d => { if(!d) return ''; const p=d.split('-'); return `${+p[2]}/${+p[1]}/${p[0]}`; };
+
+/* ================= GROUPING ================= */
+function weekKey(dateStr){
+  const d = new Date(dateStr + 'T00:00:00');
+  const off = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-off);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function weekLabel(mondayStr){
+  const s = new Date(mondayStr + 'T00:00:00');
+  const e = new Date(s); e.setDate(e.getDate()+6);
+  const sM = TH_MONTHS[s.getMonth()], eM = TH_MONTHS[e.getMonth()];
+  if(sM === eM) return `สัปดาห์ที่ ${s.getDate()} – ${e.getDate()} ${eM} ${e.getFullYear()}`;
+  return `สัปดาห์ที่ ${s.getDate()} ${sM} – ${e.getDate()} ${eM} ${e.getFullYear()}`;
+}
+function monthLabel(key){ const p = key.split('-'); return `เดือน${TH_MONTHS[+p[1]-1]} ${p[0]}`; }
+
+function groupBy(items, keyFn, labelFn, sortFn){
+  const map = {};
+  items.forEach(it => { const k = keyFn(it); if(!k) return; (map[k]=map[k]||[]).push(it); });
+  return Object.keys(map).sort().reverse().map(k => ({ label:labelFn(k), items: sortFn?map[k].sort(sortFn):map[k] }));
+}
+function collapsible(label, count, extra, bodyHtml){
+  return `<div class="group-card">
+    <div class="group-head" onclick="this.parentElement.classList.toggle('closed')">
+      <h4>📅 ${label}</h4><span class="gh-count">${count} งาน${extra||''}</span><span class="arrow">▼</span>
+    </div>
+    <div class="group-body">${bodyHtml}</div>
+  </div>`;
+}
+
+/* ================= STATUS / BRAND HELPERS ================= */
+function stcls(s){
+  s = s || '';
+  if(/เสร็จ|เรียบร้อย/.test(s)) return 'st-done';
+  if(/ยังไม่/.test(s)) return 'st-no';
+  if(/รอ/.test(s)) return 'st-wait';
+  if(/กำลัง|ขั้นตอน|แล้ว/.test(s)) return 'st-doing';
+  return 'st-no';
+}
+function brandMatch(bstr, chip){
+  if(!chip) return true;
+  const s = (bstr||'').toLowerCase();
+  if(s.includes(chip.toLowerCase())) return true;
+  if(/all|ทุก|3 แบรนด์|3 brand|แบรนด์/.test(s)) return true;
+  return false;
+}
+const kcls = k => k==='ผ่าน'?'kpi-pass':k==='ไม่ผ่าน'?'kpi-fail':'kpi-wait';
+
+/* ================= FILTERS ================= */
+const filters = { person:{brand:''}, review:{brand:'', mode:'week'}, proj:{sel:''} };
+function renderChips(cid, fkey){
+  const cur = filters[fkey].brand;
+  document.getElementById(cid).innerHTML =
+    `<button class="chip ${cur===''?'on':''}" onclick="setBrand('${fkey}','')">ทั้งหมด</button>` +
+    BRANDS.map(b=>`<button class="chip b-${b} ${cur===b?'on':''}" onclick="setBrand('${fkey}','${b}')">${b}</button>`).join('');
+}
+function setBrand(fkey,b){ filters[fkey].brand=b; fkey==='person'?renderPerson():renderReview(); }
+function renderModeTog(cid, fkey){
+  const cur = filters[fkey].mode;
+  document.getElementById(cid).innerHTML =
+    `<button class="${cur==='week'?'on':''}" onclick="filters.${fkey}.mode='week';renderReview()">รายสัปดาห์</button>` +
+    `<button class="${cur==='month'?'on':''}" onclick="filters.${fkey}.mode='month';renderReview()">รายเดือน</button>`;
+}
+
+/* ================= NAV ================= */
+let currentPerson = null;
+function showView(v){
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
+  document.getElementById('view-'+v).classList.add('active');
+  document.querySelectorAll('.nav-btn[data-view]').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  if(v==='review') renderReview();
+  if(v==='projects') renderProjects();
+  if(v==='office') document.getElementById('personJump').value='';
+}
+function openPerson(id){ currentPerson=id; renderPerson(); showView('person'); document.getElementById('personJump').value=id; }
+
+/* ================= OFFICE ================= */
+const chars = {};
+function buildOffice(){
+  const scene = document.getElementById('officeScene');
+  scene.querySelectorAll('.char').forEach(e=>e.remove());
+  state.members.forEach((m,i)=>{
+    const c = memberColor(m), hair = HAIRS[i%HAIRS.length];
+    const cnt = m.role==='prod' ? prodOf(m.id).length : contentOf(m.id).length;
+    const el = document.createElement('div');
+    el.className = 'char walking';
+    el.innerHTML = `
+      <div class="bubble">📋 มีงาน <b>${cnt}</b> ชิ้น</div>
+      <div class="nametag">${m.name}</div>
+      <div class="body-wrap">
+        <div class="head"><div class="hair" style="background:${hair}"></div><div class="face">•‿•</div></div>
+        <div class="torso" style="background:${c}"></div>
+        <div class="legs"><div class="leg"></div><div class="leg"></div></div>
+      </div>`;
+    const wait = m.role==='prod'
+      ? prodOf(m.id).filter(t=>!/เรียบร้อย|เสร็จ/.test(t.status||'')).length
+      : contentOf(m.id).filter(t=>t.section==='past' && t.kpi==='ไม่ผ่าน').length;
+    if(wait>0){ const b=document.createElement('div'); b.className='badge'; b.textContent=wait; el.appendChild(b); }
+    el.onclick = ()=>openPerson(m.id);
+    scene.appendChild(el);
+    const startX = 5 + Math.random()*85;
+    el.style.left = startX+'%'; el.style.top = (58+Math.random()*26)+'%';
+    chars[m.id] = {el, x:startX};
+    wander(m.id);
+  });
+}
+function wander(id){
+  const c = chars[id]; if(!c || !document.body.contains(c.el)) return;
+  const target = 3 + Math.random()*88, dist = Math.abs(target-c.x), dur = dist*90+400;
+  c.el.classList.toggle('flip', target < c.x);
+  c.el.classList.add('walking');
+  c.el.style.transitionDuration = dur+'ms';
+  c.el.style.left = target+'%'; c.x = target;
+  setTimeout(()=>{
+    if(!document.body.contains(c.el)) return;
+    c.el.classList.remove('walking');
+    if(Math.random()<0.5){ c.el.classList.add('talk'); setTimeout(()=>c.el.classList.remove('talk'),1800); }
+    setTimeout(()=>wander(id), 1200+Math.random()*2500);
+  }, dur);
+}
+
+/* ================= TABLES ================= */
+function imgCell(imgs, kind, id){
+  imgs = imgs || [];
+  let h = imgs.slice(0,2).map((src,i)=>`<img class="mini-thumb" src="${src}" onclick="showImg('${kind}','${id}',${i})">`).join('');
+  if(imgs.length>2) h += `<span class="more-imgs">+${imgs.length-2}</span>`;
+  return h || '<span style="color:#c3cfdc;">—</span>';
+}
+function topicCell(topic, note){ return `<td class="topic-cell">${topic||''}${note?`<span class="note-sub">📝 ${note}</span>`:''}</td>`; }
+function actBtns(kind, id){
+  return `<td><button class="edit-btn" onclick="edit('${kind}','${id}')">✏️</button><button class="del-btn" onclick="delAny('${kind}','${id}')">🗑️</button></td>`;
+}
+function sendBtn(t, kind){
+  const has = (t.images&&t.images.length)||t.link;
+  return `<td><button class="send-btn" onclick="openSend('${kind}','${t.id}')">${has?'✅ ส่งแล้ว':'📤 ส่งงาน'}</button></td>`;
+}
+
+function pastTable(rows, withPerson){
+  const head = `<tr>${withPerson?'<th>คนทำ</th>':''}<th>วันที่โพส</th><th>ประเภท</th><th>หัวข้อคอนเทนต์</th><th>ฝ่าย</th><th>แบรนด์</th><th>เพจ</th><th>Like+Share</th><th>KPI</th><th>รูปหลักฐาน</th><th>ลิงก์</th><th>ส่งงาน</th><th></th></tr>`;
+  return `<table>${head}${rows.map(t=>{
+    const m = getMember(t.memberId), mc = m?memberColor(m):'#8395ab';
+    return `<tr>${withPerson?`<td><span class="tag" style="background:${mc}22;color:${mc}">${m?m.name:'-'}</span></td>`:''}
+      <td>${fmtDate(t.date)}</td><td><span class="tag type-tag">${t.type}</span></td>${topicCell(t.topic,t.note)}
+      <td>${t.dept||''}</td><td>${t.brand||''}</td><td>${t.pages||''}</td><td>${t.likes||''}</td>
+      <td><span class="tag ${kcls(t.kpi||'รอผล')}">${t.kpi||'รอผล'}</span></td>
+      <td style="min-width:78px;">${imgCell(t.images,'c',t.id)}</td>
+      <td>${t.link?`<a class="link-a" href="${t.link}" target="_blank">🔗</a>`:''}</td>
+      ${sendBtn(t,'c')}${actBtns('c',t.id)}</tr>`;
+  }).join('')}</table>`;
+}
+function planTable(rows){
+  const head = `<tr><th>ลำดับ</th><th>สถานะขั้นตอน</th><th>ประเภท</th><th>รายละเอียดคอนเทนต์</th><th>แบรนด์</th><th>เพจ</th><th>ฝ่าย</th><th>กำหนดออนแอร์</th><th>รูป</th><th></th></tr>`;
+  rows = rows.slice().sort((a,b)=>(a.planOrder||0)-(b.planOrder||0));
+  return `<table>${head}${rows.map(t=>`<tr>
+    <td>${t.planOrder||''}</td><td><span class="tag ${stcls(t.planStatus)}">${t.planStatus||''}</span></td>
+    <td><span class="tag type-tag">${t.type}</span></td>${topicCell(t.topic,t.note)}
+    <td>${t.brand||''}</td><td>${t.pages||''}</td><td>${t.dept||''}</td><td>${t.due||''}</td>
+    <td style="min-width:78px;">${imgCell(t.images,'c',t.id)}</td>${actBtns('c',t.id)}</tr>`).join('')}</table>`;
+}
+function prodTable(rows, withPerson){
+  const head = `<tr>${withPerson?'<th>คนทำ</th>':''}<th>วันที่รับงาน</th><th>ความด่วน</th><th>จากสาขา/โชว์รูม</th><th>รายการงาน / ปัญหา</th><th>ผู้ส่งงานต่อ</th><th>ส่งแบบ/ส่งซ่อม</th><th>เสร็จ/รับของ</th><th>สถานะ</th><th>รูป</th><th>ส่งงาน</th><th></th></tr>`;
+  rows = rows.slice().sort((a,b)=>(b.recv||'').localeCompare(a.recv||''));
+  return `<table>${head}${rows.map(t=>{
+    const m = getMember(t.memberId), mc = m?memberColor(m):'#8395ab';
+    return `<tr>${withPerson?`<td><span class="tag" style="background:${mc}22;color:${mc}">${m?m.name:'-'}</span></td>`:''}
+      <td>${fmtDate(t.recv)}</td><td><span class="tag ${/ด่วน/.test(t.urg)?'urgent':'normal'}">${t.urg}</span></td>
+      <td>${t.branch||''}</td>${topicCell(t.detail,t.note)}<td>${t.fwd||''}</td><td>${t.send||''}</td><td>${t.done||''}</td>
+      <td><span class="tag ${stcls(t.status)}">${t.status||''}</span></td>
+      <td style="min-width:78px;">${imgCell(t.images,'p',t.id)}</td>${sendBtn(t,'p')}${actBtns('p',t.id)}</tr>`;
+  }).join('')}</table>`;
+}
+function projTable(items){
+  const head = `<tr><th>สถานะงาน</th><th>ขั้นตอน / รายละเอียดงาน</th><th>จำนวน</th><th>พื้นที่ / สาขา</th><th>Brand</th><th>ขนาด</th><th>ผู้รับผิดชอบ</th><th>กำหนด</th><th>รูป</th><th>ส่งงาน</th><th></th></tr>`;
+  return `<table>${head}${items.map(t=>`<tr>
+    <td><span class="tag ${stcls(t.status)}">${t.status||''}</span></td>${topicCell(t.detail,t.note)}
+    <td>${t.qty||''}</td><td>${t.area||''}</td><td>${t.brand||''}</td><td>${t.size||''}</td><td>${t.owner||''}</td><td>${t.due||''}</td>
+    <td style="min-width:78px;">${imgCell(t.images,'j',t.id)}</td>${sendBtn(t,'j')}${actBtns('j',t.id)}</tr>`).join('')}</table>`;
+}
+
+/* ================= PERSON VIEW ================= */
+function renderPerson(){
+  const m = getMember(currentPerson); if(!m) return showView('office');
+  document.getElementById('pAvatar').style.background = memberColor(m);
+  document.getElementById('pAvatar').textContent = m.name[0];
+  document.getElementById('pName').textContent = (m.role==='prod'?'ตารางติดตามงานผลิตและซ่อมบำรุง ของ: ':'ตารางสรุปผลงานและแผนงาน ของ: ') + m.name;
+  document.getElementById('pSub').textContent = m.dept ? 'รับผิดชอบ: ' + m.dept : '';
+  const stat = (n,l)=>`<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`;
+  const secEl = document.getElementById('personSections');
+
+  if(m.role==='prod'){
+    document.getElementById('personChips').parentElement.style.display='none';
+    const rows = prodOf(m.id);
+    document.getElementById('pStats').innerHTML =
+      stat(rows.length,'งานทั้งหมด') +
+      stat(rows.filter(t=>/เรียบร้อย|เสร็จ/.test(t.status||'')).length,'เสร็จแล้ว ✅') +
+      stat(rows.filter(t=>/รอ/.test(t.status||'')).length,'รอดำเนินการ ⏳') +
+      stat(rows.filter(t=>/ด่วน/.test(t.urg||'')).length,'งานด่วน 🔥');
+    secEl.innerHTML = `<div class="sec-block">
+      <div class="sec-head sec-prod"><h3>🛠️ ตารางติดตามงานผลิตและซ่อมบำรุง</h3>
+        <span class="sec-sub">Production & Tracking Sheet · วันรับงาน / ส่งแบบ / ส่งซ่อมภายนอก</span>
+        <button class="btn small" onclick="edit('p',null,'${m.id}')">➕ เพิ่มงาน</button></div>
+      <div class="card" style="overflow-x:auto;">${rows.length?prodTable(rows,false):'<div style="text-align:center;color:#7a8aa0;">ยังไม่มีงาน</div>'}</div>
+    </div>`;
+    return;
+  }
+
+  document.getElementById('personChips').parentElement.style.display='';
+  renderChips('personChips','person');
+  const f = filters.person;
+  const all = contentOf(m.id).filter(t=>brandMatch(t.brand, f.brand));
+  const past = all.filter(t=>t.section==='past');
+  const plan = all.filter(t=>t.section==='plan');
+  document.getElementById('pStats').innerHTML =
+    stat(past.length,'ผลงานที่ลงแล้ว') +
+    stat(past.filter(t=>t.kpi==='ผ่าน').length,'ผ่าน KPI ✅') +
+    stat(past.filter(t=>t.kpi==='ไม่ผ่าน').length,'ไม่ผ่าน ❌') +
+    stat(plan.length,'แผนงานเดือนนี้ 🗓️') +
+    stat(plan.filter(t=>t.planStatus==='เสร็จสิ้น').length,'แผนที่เสร็จ ✅');
+
+  const weekGroups = groupBy(past, t=>t.date?weekKey(t.date):'', weekLabel, (a,b)=>(b.date||'').localeCompare(a.date||''));
+  const monthGroups = groupBy(plan, t=>t.month||'', monthLabel);
+  secEl.innerHTML = `
+    <div class="sec-block">
+      <div class="sec-head sec-past"><h3>📈 1. ผลงานที่ลงไปแล้ว</h3>
+        <span class="sec-sub">Past Week Content & KPI Tracker · แยกตารางรายสัปดาห์อัตโนมัติ</span>
+        <button class="btn small" onclick="edit('c',null,'${m.id}','past')">➕ เพิ่มผลงาน (เลือกวันที่ = เลือกสัปดาห์)</button></div>
+      ${weekGroups.length ? weekGroups.map(g=>collapsible(g.label, g.items.length, ' · ผ่าน KPI '+g.items.filter(t=>t.kpi==='ผ่าน').length, pastTable(g.items,false))).join('') : '<div class="card" style="text-align:center;color:#7a8aa0;">ยังไม่มีผลงาน</div>'}
+    </div>
+    <div class="sec-block">
+      <div class="sec-head sec-plan"><h3>🗓️ 2. แผนงานคอนเทนต์/แคมเปญประจำเดือน</h3>
+        <span class="sec-sub">Monthly Content Plan & Status · แยกตารางรายเดือน</span>
+        <button class="btn small" onclick="edit('c',null,'${m.id}','plan')">➕ เพิ่มแผน (เลือกเดือนได้)</button></div>
+      ${monthGroups.length ? monthGroups.map(g=>collapsible(g.label, g.items.length, ' · เสร็จสิ้น '+g.items.filter(t=>t.planStatus==='เสร็จสิ้น').length, planTable(g.items))).join('') : '<div class="card" style="text-align:center;color:#7a8aa0;">ยังไม่มีแผนงาน</div>'}
+    </div>`;
+}
+
+/* ================= REVIEW ================= */
+function renderReview(){
+  const f = filters.review;
+  fillSelect('rPerson', state.members.filter(m=>m.role==='content').map(m=>[m.id,m.name]), 'ทุกคน');
+  const fp = document.getElementById('rPerson').value, fk = document.getElementById('rKpi').value;
+  let rows = state.tasks.filter(t=>t.section==='past');
+  rows = rows.filter(t => brandMatch(t.brand,f.brand) && (!fp||t.memberId===fp) &&
+    (!fk || (fk==='รอผล' ? (!t.kpi||t.kpi==='รอผล') : t.kpi===fk)));
+  const stat = (n,l)=>`<div class="stat"><div class="num">${n}</div><div class="lbl">${l}</div></div>`;
+  document.getElementById('reviewStats').innerHTML =
+    stat(rows.length,'งานที่พบ'+(f.brand?' ('+f.brand+')':'')) +
+    stat(rows.filter(t=>t.kpi==='ผ่าน').length,'ผ่าน KPI ✅') +
+    stat(rows.filter(t=>t.kpi==='ไม่ผ่าน').length,'ไม่ผ่าน ❌') +
+    stat(rows.filter(t=>!t.kpi||t.kpi==='รอผล').length,'รอผล ⏳');
+  renderChips('reviewChips','review');
+  renderModeTog('reviewMode','review');
+  const groups = f.mode==='month'
+    ? groupBy(rows, t=>t.date?t.date.slice(0,7):'', monthLabel, (a,b)=>(b.date||'').localeCompare(a.date||''))
+    : groupBy(rows, t=>t.date?weekKey(t.date):'', weekLabel, (a,b)=>(b.date||'').localeCompare(a.date||''));
+  document.getElementById('reviewGroups').innerHTML = groups.length
+    ? groups.map(g=>collapsible(g.label, g.items.length, ' · ผ่าน KPI '+g.items.filter(t=>t.kpi==='ผ่าน').length, pastTable(g.items,true))).join('')
+    : '<div class="card" style="text-align:center;color:#7a8aa0;">ไม่พบงานตามเงื่อนไข</div>';
+}
+function fillSelect(id, pairs, first){
+  const el = document.getElementById(id); const cur = el.value;
+  el.innerHTML = `<option value="">${first}</option>` + pairs.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+  el.value = cur;
+}
+
+/* ================= PROJECTS ================= */
+function renderProjects(){
+  if(!filters.proj.sel && state.projects.length) filters.proj.sel = state.projects[0].id;
+  document.getElementById('projChips').innerHTML = state.projects.map(p=>
+    `<button class="chip ${filters.proj.sel===p.id?'on':''}" onclick="filters.proj.sel='${p.id}';renderProjects()">${p.name}</button>`).join('');
+  const pj = state.projects.find(p=>p.id===filters.proj.sel);
+  if(!pj){ document.getElementById('projGroups').innerHTML=''; return; }
+  document.getElementById('projGroups').innerHTML =
+    `<div class="card" style="color:#5a6b80;font-size:13px;">${pj.sub||''}</div>` +
+    pj.groups.map(g=>{
+      const done = g.items.filter(t=>/เสร็จ|เรียบร้อย/.test(t.status||'')).length;
+      return `<div class="group-card">
+        <div class="group-head" onclick="this.parentElement.classList.toggle('closed')">
+          <h4>📌 ${g.name}</h4><span class="gh-count">${g.items.length} รายการ · เสร็จ ${done}</span>
+          <button class="btn small" style="margin-left:8px;" onclick="event.stopPropagation();edit('j',null,'${pj.id}|${g.id}')">➕ เพิ่ม</button>
+          <span class="arrow">▼</span>
+        </div>
+        <div class="group-body">${g.items.length?projTable(g.items):'<div style="text-align:center;color:#7a8aa0;padding:10px;">ยังไม่มีรายการ</div>'}</div>
+      </div>`;
+    }).join('');
+}
+function addProjGroup(){
+  const pj = state.projects.find(p=>p.id===filters.proj.sel); if(!pj) return;
+  const name = prompt('ชื่อหมวด/อีเวนต์ใหม่ใน "'+pj.name+'":'); if(!name||!name.trim()) return;
+  pj.groups.push({id:uid(), name:name.trim(), items:[]});
+  save(); renderProjects();
+}
+
+/* ================= FIND / EDIT / DELETE ================= */
+function findAny(kind, id){
+  if(kind==='c') return state.tasks.find(t=>t.id===id);
+  if(kind==='p') return state.prodTasks.find(t=>t.id===id);
+  for(const pj of state.projects) for(const g of pj.groups){ const t = g.items.find(x=>x.id===id); if(t) return t; }
+  return null;
+}
+function delAny(kind, id){
+  if(!confirm('ลบรายการนี้?')) return;
+  if(kind==='c') state.tasks = state.tasks.filter(t=>t.id!==id);
+  else if(kind==='p') state.prodTasks = state.prodTasks.filter(t=>t.id!==id);
+  else state.projects.forEach(pj=>pj.groups.forEach(g=>{ g.items = g.items.filter(x=>x.id!==id); }));
+  save(); refreshAll();
+}
+
+let editKind='c', editId=null, editCtx=null;
+function edit(kind, id, ctx, section){
+  editKind=kind; editId=id; editCtx=ctx||null;
+  modalImgs = [];
+  if(kind==='c'){
+    const sel = document.getElementById('cMember');
+    sel.innerHTML = state.members.filter(m=>m.role==='content').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+    if(id){
+      const t = findAny('c',id);
+      document.getElementById('cTitle').textContent='✏️ แก้ไขงาน';
+      cSection.value=t.section; sel.value=t.memberId;
+      cDate.value=t.date||''; cMonth.value=t.month||''; cOrder.value=t.planOrder||'';
+      setSel(cPlanSt,t.planStatus||'ยังไม่เริ่ม'); cDue.value=t.due||'';
+      setSel(cType,t.type); setSel(cDept,t.dept||'ฝ่ายขาย'); cTopic.value=t.topic||'';
+      setSel(cBrand,t.brand||'Chery'); cPages.value=t.pages||''; cLikes.value=t.likes||'';
+      cKpi.value=t.kpi||'รอผล'; cLink.value=t.link||''; cNote.value=t.note||'';
+      modalImgs=(t.images||[]).slice();
+    } else {
+      document.getElementById('cTitle').textContent='➕ เพิ่มงาน';
+      cSection.value=section||'past';
+      if(ctx) sel.value=ctx;
+      cDate.value=new Date().toISOString().slice(0,10);
+      cMonth.value=new Date().toISOString().slice(0,7);
+      cOrder.value=''; cPlanSt.value='ยังไม่เริ่ม'; cDue.value='';
+      cTopic.value=''; cPages.value=''; cLikes.value=''; cKpi.value='รอผล'; cLink.value=''; cNote.value='';
+    }
+    cSecFields(); renderThumbs('cThumbs'); openM('cModal');
+  } else if(kind==='p'){
+    const sel = document.getElementById('pMember');
+    sel.innerHTML = state.members.filter(m=>m.role==='prod').map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+    if(id){
+      const t = findAny('p',id);
+      document.getElementById('pTitle').textContent='✏️ แก้ไขงานผลิต';
+      sel.value=t.memberId; pRecv.value=t.recv||''; setSel(pUrg,t.urg||'ปกติ');
+      pBranch.value=t.branch||''; pDetail.value=t.detail||''; pFwd.value=t.fwd||'';
+      pSend.value=t.send||''; pDone.value=t.done||''; pSt.value=t.status||''; pNote.value=t.note||'';
+      modalImgs=(t.images||[]).slice();
+    } else {
+      document.getElementById('pTitle').textContent='➕ เพิ่มงานผลิต/ซ่อมบำรุง';
+      if(ctx) sel.value=ctx;
+      pRecv.value=new Date().toISOString().slice(0,10);
+      pUrg.value='ปกติ'; pBranch.value=''; pDetail.value=''; pFwd.value=''; pSend.value=''; pDone.value=''; pSt.value=''; pNote.value='';
+    }
+    renderThumbs('pThumbs'); openM('pModal');
+  } else {
+    if(id){
+      const t = findAny('j',id);
+      document.getElementById('jTitle').textContent='✏️ แก้ไขรายการ';
+      jSt.value=t.status||''; jDetail.value=t.detail||''; jQty.value=t.qty||''; jArea.value=t.area||'';
+      jBrand.value=t.brand||''; jOwner.value=t.owner||''; jDue.value=t.due||''; jSize.value=t.size||''; jNote.value=t.note||'';
+      modalImgs=(t.images||[]).slice();
+    } else {
+      document.getElementById('jTitle').textContent='➕ เพิ่มรายการเช็คลิสต์';
+      jSt.value='ยังไม่ได้ทำ'; jDetail.value=''; jQty.value=''; jArea.value=''; jBrand.value=''; jOwner.value=''; jDue.value=''; jSize.value=''; jNote.value='';
+    }
+    renderThumbs('jThumbs'); openM('jModal');
+  }
+}
+function cSecFields(){
+  const isPlan = cSection.value==='plan';
+  document.querySelectorAll('.f-past').forEach(e=>e.style.display=isPlan?'none':'');
+  document.querySelectorAll('.f-plan').forEach(e=>e.style.display=isPlan?'':'none');
+}
+function setSel(el, val){ if(val && ![...el.options].some(o=>o.value===val)) el.add(new Option(val,val)); el.value=val; }
+function openM(id){ document.getElementById(id).classList.add('open'); }
+function closeM(id){ document.getElementById(id).classList.remove('open'); }
+
+function saveC(){
+  if(!cTopic.value.trim()){ alert('กรุณาใส่หัวข้อ/รายละเอียด'); return; }
+  const data = { memberId:cMember.value, section:cSection.value, date:cSection.value==='past'?cDate.value:'',
+    month:cSection.value==='plan'?cMonth.value:'', planOrder:+cOrder.value||0, planStatus:cPlanSt.value,
+    due:cDue.value.trim(), type:cType.value, dept:cDept.value, topic:cTopic.value.trim(), brand:cBrand.value,
+    pages:cPages.value.trim(), likes:cLikes.value.trim(), kpi:cKpi.value, link:cLink.value.trim(),
+    note:cNote.value.trim(), images:modalImgs.slice() };
+  if(editId) Object.assign(findAny('c',editId), data);
+  else state.tasks.push({id:uid(), ...data});
+  save(); closeM('cModal'); refreshAll();
+}
+function saveP(){
+  if(!pDetail.value.trim()){ alert('กรุณาใส่รายการงาน'); return; }
+  const data = { memberId:pMember.value, recv:pRecv.value, urg:pUrg.value, branch:pBranch.value.trim(),
+    detail:pDetail.value.trim(), fwd:pFwd.value.trim(), send:pSend.value.trim(), done:pDone.value.trim(),
+    status:pSt.value.trim(), note:pNote.value.trim(), images:modalImgs.slice() };
+  if(editId) Object.assign(findAny('p',editId), data);
+  else state.prodTasks.push({id:uid(), ...data});
+  save(); closeM('pModal'); refreshAll();
+}
+function saveJ(){
+  if(!jDetail.value.trim()){ alert('กรุณาใส่รายละเอียดงาน'); return; }
+  const data = { status:jSt.value.trim(), detail:jDetail.value.trim(), qty:jQty.value.trim(), area:jArea.value.trim(),
+    brand:jBrand.value.trim(), owner:jOwner.value.trim(), due:jDue.value.trim(), size:jSize.value.trim(),
+    note:jNote.value.trim(), images:modalImgs.slice() };
+  if(editId) Object.assign(findAny('j',editId), data);
+  else {
+    const [pjId,gId] = (editCtx||'').split('|');
+    const pj = state.projects.find(p=>p.id===pjId); if(!pj) return;
+    const g = pj.groups.find(x=>x.id===gId); if(!g) return;
+    g.items.push({id:uid(), link:'', ...data});
+  }
+  save(); closeM('jModal'); refreshAll();
+}
+
+/* ================= MEMBERS ================= */
+function addMember(){
+  const name = prompt('ชื่อสมาชิกใหม่:'); if(!name||!name.trim()) return;
+  const dept = prompt('รับผิดชอบเพจ/แบรนด์/หน้าที่ (เว้นว่างได้):') || '';
+  const isProd = confirm('เป็นทีมงานผลิต/ซ่อมบำรุงไหม? (OK = ทีมผลิต, Cancel = ทีมคอนเทนต์)');
+  state.members.push({id:uid(), name:name.trim(), dept:dept.trim(), role:isProd?'prod':'content'});
+  save(); refreshAll();
+}
+function removeMember(id){
+  const m = getMember(id);
+  if(!confirm(`ลบ "${m.name}" และงานทั้งหมดของเขา?`)) return;
+  state.members = state.members.filter(x=>x.id!==id);
+  state.tasks = state.tasks.filter(t=>t.memberId!==id);
+  state.prodTasks = state.prodTasks.filter(t=>t.memberId!==id);
+  save(); refreshAll(); showView('office');
+}
+
+/* ================= IMAGES & SEND ================= */
+let modalImgs = [], sendImgs = [], sendKind='c', sendId=null;
+const thumbTargets = { cThumbs:()=>modalImgs, pThumbs:()=>modalImgs, jThumbs:()=>modalImgs, sThumbs:()=>sendImgs };
+
+function compressImage(file, cb){
+  const r = new FileReader();
+  r.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const max=700; let w=img.width, h=img.height;
+      if(w>max||h>max){ const k=Math.min(max/w,max/h); w=Math.round(w*k); h=Math.round(h*k); }
+      const cv=document.createElement('canvas'); cv.width=w; cv.height=h;
+      cv.getContext('2d').drawImage(img,0,0,w,h);
+      cb(cv.toDataURL('image/jpeg',0.72));
+    };
+    img.src = e.target.result;
+  };
+  r.readAsDataURL(file);
+}
+function activeThumbsId(){
+  if(document.getElementById('sModal').classList.contains('open')) return 'sThumbs';
+  if(document.getElementById('cModal').classList.contains('open')) return 'cThumbs';
+  if(document.getElementById('pModal').classList.contains('open')) return 'pThumbs';
+  if(document.getElementById('jModal').classList.contains('open')) return 'jThumbs';
+  return null;
+}
+function addFiles(files){
+  const tid = activeThumbsId(); if(!tid) return;
+  const arr = thumbTargets[tid]();
+  [...files].forEach(f=>{ if(f && f.type.startsWith('image/')) compressImage(f, d=>{ arr.push(d); renderThumbs(tid); }); });
+}
+function renderThumbs(tid){
+  const arr = thumbTargets[tid]();
+  document.getElementById(tid).innerHTML = arr.map((src,i)=>
+    `<div class="thumb"><img src="${src}" onclick="openLightbox(thumbTargets['${tid}']()[${i}])"><button class="rm" onclick="thumbTargets['${tid}']().splice(${i},1);renderThumbs('${tid}')">✕</button></div>`).join('');
+}
+function openLightbox(src){ document.getElementById('lightboxImg').src=src; document.getElementById('lightbox').classList.add('open'); }
+function showImg(kind,id,i){ const t=findAny(kind,id); if(t&&t.images&&t.images[i]) openLightbox(t.images[i]); }
+
+document.addEventListener('paste', e=>{
+  const items = (e.clipboardData&&e.clipboardData.items)?[...e.clipboardData.items]:[];
+  const files = items.filter(it=>it.type.startsWith('image/')).map(it=>it.getAsFile());
+  if(files.length) addFiles(files);
+});
+document.querySelectorAll('.paste-zone').forEach(z=>{
+  z.addEventListener('click', ()=>{ const f=document.querySelector(`input[data-file="${z.dataset.zone}"]`); if(f) f.click(); });
+  z.addEventListener('dragover', e=>{ e.preventDefault(); z.classList.add('drag'); });
+  z.addEventListener('dragleave', ()=>z.classList.remove('drag'));
+  z.addEventListener('drop', e=>{ e.preventDefault(); z.classList.remove('drag'); addFiles(e.dataTransfer.files); });
+});
+document.querySelectorAll('input[data-file]').forEach(inp=>{
+  inp.addEventListener('change', e=>{ addFiles(e.target.files); e.target.value=''; });
+});
+
+function openSend(kind, id){
+  sendKind=kind; sendId=id;
+  const t = findAny(kind,id); if(!t) return;
+  sendImgs = (t.images||[]).slice();
+  document.getElementById('sTopic').textContent = 'งาน: ' + (t.topic||t.detail||'');
+  document.getElementById('sLink').value = t.link||'';
+  renderThumbs('sThumbs'); openM('sModal');
+}
+function saveS(){
+  const t = findAny(sendKind,sendId); if(!t) return;
+  t.images = sendImgs.slice();
+  t.link = document.getElementById('sLink').value.trim();
+  save(); closeM('sModal'); refreshAll();
+}
+['cModal','pModal','jModal','sModal'].forEach(id=>{
+  document.getElementById(id).addEventListener('click', e=>{ if(e.target.id===id) closeM(id); });
+});
+
+/* ================= INIT ================= */
+function refreshAll(){
+  buildOffice();
+  fillSelect('personJump', state.members.map(m=>[m.id,'📋 '+m.name]), '📋 ตารางงานรายคน...');
+  if(document.getElementById('view-review').classList.contains('active')) renderReview();
+  if(document.getElementById('view-projects').classList.contains('active')) renderProjects();
+  if(document.getElementById('view-person').classList.contains('active')) renderPerson();
+}
+load();
+refreshAll();
+</script>
+</body>
+</html>
